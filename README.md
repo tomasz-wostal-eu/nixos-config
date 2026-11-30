@@ -249,6 +249,14 @@ Shell history in atuin, synced through api.atuin.sh (end-to-end encrypted; the
 key is in your password manager, `atuin key` prints it). ctrl-r and the up
 arrow both open atuin; the up arrow starts with the current terminal's session:
 
+- **Source**: on macOS the Homebrew formula (`modules/darwin/brews.nix`),
+  upgraded on every switch; nixpkgs on Linux. `programs.atuin` still writes the
+  config and the zsh init; its package is a one-line forwarder to
+  `/opt/homebrew/bin/atuin`, which keeps `/etc/profiles/per-user/twostal/bin/atuin`
+  (named in the daemon's LaunchAgent) working. Nushell's init is written at
+  switch time to `~/.local/state/atuin/init.nu` (home-manager would generate it
+  at build time, before Homebrew has installed atuin).
+
 - **Daemon** (`daemon.enabled`, `autostart`): atuin starts it itself, on macOS
   as the launchd agent `~/Library/LaunchAgents/sh.atuin.daemon.plist`. It writes
   history, syncs (offline too) and serves `search_mode = "daemon-fuzzy"`,
@@ -275,7 +283,10 @@ arrow both open atuin; the up arrow starts with the current terminal's session:
   bars keep only their last frame. Credentials are redacted (`secrets_filter`),
   and commands that print them (`gh auth token`, `kubectl get secret`, `cat
   .env`, ...) store no output. zsh only; `zsh -c` and scripts are not proxied.
-  Experimental in atuin.
+  Experimental in atuin. Under the proxy every shell pane's foreground command
+  is `atuin`, so tmux's `automatic-rename-format` names those windows from the
+  pane title instead: `zsh` at the prompt, else the running command line or the
+  program's own title (pi, Claude Code), cut to 24 characters.
 - **Agent threads** (`threads.capture`): conversations of Claude Code, pi,
   codex and others are captured: `atuin threads search <text>`,
   `atuin threads show latest`, `atuin resume`. `atuin threads import` pulls in
@@ -312,6 +323,29 @@ in [docs/agent-pr-flow.md](docs/agent-pr-flow.md). Everything else lives in
 - **Keys**: tmux sets `extended-keys-format csi-u`; by default it forwards
   modified keys (shift-enter etc.) in the xterm modifyOtherKeys format, which
   pi does not understand.
+- **Binary**: on macOS `pi` is the Homebrew formula `pi-coding-agent`; nixpkgs on
+  Linux.
+
+### pi-clean
+
+A second pi runtime, macOS only: `~/dev/pi-clean/pi` runs pi from its own npm
+install in `~/dev/pi-clean` (pinned to 1.6.1, not managed by Nix) with
+`PI_CODING_AGENT_DIR=~/dev/pi-clean/agent`, so `~/.pi/agent` is untouched. The
+workmux agent profile `pi-factory` starts it. `modules/darwin/pi-clean.nix` owns
+its configuration (sources in `modules/shared/config/pi/`):
+
+- **Links** (read-only): the launcher, `AGENTS.md`, `models.json` and the theme
+  (the same as `~/.pi/agent`), `claude-bridge.json`, the extensions
+  (`jev-router.ts` for `jev/auto`, the workmux ones) and
+  `bin/start-local-classifier.sh`.
+- **Managed copies**: `mcp.json` and `subagents.json`, which pi writes. A switch
+  replaces a copy only while it is still the one Nix installed; a copy changed
+  since is kept, and the switch says so while Nix has a newer version.
+- **Merged keys**: in `settings.json` a switch sets `theme`, `defaultProvider`
+  and `defaultModel` and adds missing `skills` and `packages` entries; pi's own
+  keys (device id, changelog versions) stay.
+- **Not managed**: logins and tokens (`auth.json`, `mcp-auth.json`), sessions,
+  `models-store.json`, `npm/` (`pi install`), the npm install itself.
 
 ## Mail, calendar, tasks
 

@@ -66,7 +66,6 @@ with pkgs;
   killall
   kind
   krew
-  kubectl
   kubectl-ai
   kubectl-cnpg
   kubectl-convert
@@ -114,7 +113,6 @@ with pkgs;
   nerd-fonts.jetbrains-mono
   nmap
   notmuch
-  nodejs_24
   noto-fonts
   obsidian
   noto-fonts-color-emoji
@@ -123,9 +121,6 @@ with pkgs;
   openssh
   packer
   pass
-  # https://github.com/earendil-works/pi — self-extensible coding agent CLI;
-  # binary is `pi`, multi-provider (Anthropic/OpenAI/Google/Bedrock/...)
-  pi-coding-agent
   pipx
   playwright-test # `playwright` CLI; browsers via `playwright install` (macOS)
   pnpm
@@ -164,12 +159,10 @@ with pkgs;
   tesseract
   tflint
   tfsec
-  tmux
   tree
   tshark
   unimatrix
   unzip
-  uv
   vdirsyncer # CalDAV sync into ~/.local/share/calendars; OAuth creds live outside the store
   vhs
   virtualenv
@@ -206,6 +199,13 @@ with pkgs;
   # Homebrew on macOS (modules/darwin/brews.nix).
   forgejo-cli
   tea
+  kubectl # kubernetes-cli
+  nodejs_24 # node
+  # https://github.com/earendil-works/pi — self-extensible coding agent CLI;
+  # binary is `pi`, multi-provider (Anthropic/OpenAI/Google/Bedrock/...)
+  pi-coding-agent
+  tmux
+  uv
   # Homebrew equivalents available in nixpkgs for Linux.
   audacity
   brave

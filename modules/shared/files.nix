@@ -1517,9 +1517,10 @@ in
         ;;
       *)
         here="''${TMUX_PANE:-}"
-        ${pkgs.tmux}/bin/tmux split-window -h -l 45% "$self --khal"
-        ${pkgs.tmux}/bin/tmux split-window -v -l 50% "$self --task"
-        [ -n "$here" ] && ${pkgs.tmux}/bin/tmux select-pane -t "$here"
+        # The tmux on PATH (Homebrew on macOS): a client must match the server's build.
+        tmux split-window -h -l 45% "$self --khal"
+        tmux split-window -v -l 50% "$self --task"
+        [ -n "$here" ] && tmux select-pane -t "$here"
         exec ${pkgs.neomutt}/bin/neomutt
         ;;
     esac

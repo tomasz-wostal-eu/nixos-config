@@ -54,6 +54,17 @@
 #   kv-driftwardendev (postiz-public-api-key).
 # - atuin: `atuin mcp`, search over the shell history (and captured agent
 #   threads) on this machine, stdio. Read-only; no credentials of its own.
+let
+  # npx, uvx and atuin come from Homebrew on macOS (modules/darwin/brews.nix), from
+  # nixpkgs on Linux. Homebrew's npx runs `#!/usr/bin/env node`, so it needs
+  # /opt/homebrew/bin on PATH, which Claude Code and pi inherit from the shell
+  # (`brew shellenv` in .zshrc).
+  bin =
+    name: pkg:
+    if pkgs.stdenv.hostPlatform.isDarwin then "/opt/homebrew/bin/${name}" else "${pkg}/bin/${name}";
+  npx = bin "npx" pkgs.nodejs_24;
+  uvx = bin "uvx" pkgs.uv;
+in
 {
   atlassian = {
     url = "https://mcp.atlassian.com/v1/mcp";
@@ -64,7 +75,7 @@
     openUi = false;
   };
   google-workspace = {
-    command = "${pkgs.uv}/bin/uvx";
+    command = uvx;
     args = [
       "workspace-mcp==2.2.0"
       "--permissions"
@@ -101,12 +112,12 @@
     approveTools = "destructive";
   };
   kubernetes = {
-    command = "${pkgs.nodejs_24}/bin/npx";
+    command = npx;
     args = [ "-y" "kubernetes-mcp-server@0.0.69" ];
     approveTools = "destructive";
   };
   argocd = {
-    command = "${pkgs.nodejs_24}/bin/npx";
+    command = npx;
     args = [ "-y" "argocd-mcp@0.9.0" "stdio" ];
     env = {
       ARGOCD_BASE_URL = "https://cd.mistwolf.tech";
@@ -122,7 +133,7 @@
     approveTools = "destructive";
   };
   ha-mcp = {
-    command = "${pkgs.uv}/bin/uvx";
+    command = uvx;
     args = [ "ha-mcp==9.3.0" ];
     env = {
       HOMEASSISTANT_URL = "http://192.168.1.208:8123";
@@ -131,7 +142,7 @@
     approveTools = "destructive";
   };
   n8n = {
-    command = "${pkgs.nodejs_24}/bin/npx";
+    command = npx;
     args = [ "-y" "n8n-mcp@2.99.1" ];
     env = {
       MCP_MODE = "stdio";
@@ -144,7 +155,7 @@
     approveTools = "destructive";
   };
   atuin = {
-    command = "${pkgs.atuin}/bin/atuin";
+    command = bin "atuin" pkgs.atuin;
     args = [ "mcp" ];
     approveTools = "destructive";
   };

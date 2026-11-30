@@ -82,6 +82,10 @@ in
       }:
       let
         claudeCode = import ../shared/claude-code.nix { inherit pkgs lib; };
+        piClean = import ./pi-clean.nix {
+          inherit pkgs lib;
+          piFiles = sharedFiles;
+        };
       in
       {
         home = {
@@ -91,6 +95,7 @@ in
             sharedFiles
             additionalFiles
             claudeCode.files
+            piClean.files
           ];
           activation.claudeCode = claudeCode.activation;
           # atuin's agent hooks: every shell command Claude Code, codex and pi
@@ -98,12 +103,14 @@ in
           # ctrl-r by default; `atuin search --author '$all-agent'`). atuin
           # writes them itself: claude's settings.json and codex's hooks.json
           # (plus the trust hashes codex keeps in config.toml) are mutable, and
-          # re-running leaves other hooks alone. Run through the stable profile
-          # path, which is what atuin writes into the hook commands.
+          # re-running leaves other hooks alone. atuin is the Homebrew formula: run
+          # it through /opt/homebrew/bin, the path atuin then writes into the hook
+          # commands (it replaces hooks that name another atuin path).
           activation.atuinAgentHooks = lib.hm.dag.entryAfter [ "writeBoundary" "claudeCode" ] ''
-            atuin_bin="/etc/profiles/per-user/$USER/bin/atuin"
-            [ -x "$atuin_bin" ] || atuin_bin="${config.programs.atuin.package}/bin/atuin"
-            for agent_dir in claude-code:.claude codex:.codex pi:.pi/agent; do
+            atuin_bin=/opt/homebrew/bin/atuin
+            agent_dirs="claude-code:.claude codex:.codex pi:.pi/agent"
+            [ -x "$atuin_bin" ] || { echo "atuin: $atuin_bin missing, agent hooks skipped" >&2; agent_dirs=""; }
+            for agent_dir in $agent_dirs; do
               agent=''${agent_dir%%:*}
               [ -d "$HOME/''${agent_dir#*:}" ] || continue
               if [ -n "''${DRY_RUN:-}" ]; then
@@ -114,22 +121,28 @@ in
               fi
             done
           '';
-          # pi-clean's subagents.json is written by pi-subagents (/agents -> Settings),
-          # so it cannot be a read-only store link. Seed the defaults once, only when
-          # the file is missing and the runtime is installed (its wrapper, not the agent
-          # dir: linkGeneration creates that for the extensions); never overwrite, never
-          # fail the activation.
-          activation.piCleanSubagentsSeed = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-            target="$HOME/dev/pi-clean/agent/subagents.json"
-            if [ -x "$HOME/dev/pi-clean/pi" ] && [ ! -e "$target" ] && [ ! -L "$target" ]; then
-              if [ -n "''${DRY_RUN:-}" ]; then
-                echo "pi-clean: would seed $target"
+          # Nushell's atuin init (shared/home-manager.nix sources it when present).
+          # home-manager generates it at build time with the package, which here
+          # only forwards to the formula; Homebrew installs that after the build,
+          # so it is generated at switch time instead (Homebrew runs first).
+          activation.atuinNushellInit = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+            init="$HOME/.local/state/atuin/init.nu"
+            if [ ! -x /opt/homebrew/bin/atuin ]; then
+              echo "atuin: /opt/homebrew/bin/atuin missing, $init not written" >&2
+            elif [ -n "''${DRY_RUN:-}" ]; then
+              echo "atuin: would write $init"
+            else
+              mkdir -p "$(dirname "$init")"
+              if /opt/homebrew/bin/atuin init nu > "$init.tmp" 2>/dev/null; then
+                mv "$init.tmp" "$init"
               else
-                ${pkgs.coreutils}/bin/install -m 644 ${../shared/config/pi/pi-clean-subagents.json} "$target" \
-                  || echo "pi-clean: seeding $target failed" >&2
+                rm -f "$init.tmp"; echo "atuin: init nu failed, $init kept" >&2
               fi
             fi
           '';
+          # ~/dev/pi-clean: mcp.json and subagents.json as managed copies, the nix keys
+          # of settings.json merged in (pi writes all three; see pi-clean.nix).
+          activation.piClean = piClean.activation;
           stateVersion = "23.11";
           shellAliases = shared.shellAliases;
           sessionPath = [ "$HOME/.local/bin" ];

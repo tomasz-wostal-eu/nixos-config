@@ -10,6 +10,24 @@ let
   user = "twostal";
   email = "tomasz@wostal.eu";
 
+  isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
+  homeDir = if isDarwin then "/Users/${user}" else "/home/${user}";
+
+  # atuin comes from Homebrew on macOS (modules/darwin/brews.nix), from nixpkgs on Linux.
+  # programs.atuin still needs a package; on macOS it is this one-line forwarder, which
+  # also keeps /etc/profiles/per-user/twostal/bin/atuin (named in atuin's own daemon
+  # LaunchAgent, ~/Library/LaunchAgents/sh.atuin.daemon.plist) working.
+  atuinBin = if isDarwin then "/opt/homebrew/bin/atuin" else "${pkgs.atuin}/bin/atuin";
+  atuinPackage =
+    if isDarwin then
+      pkgs.writeShellScriptBin "atuin" ''
+        [ -x ${atuinBin} ] && exec ${atuinBin} "$@"
+        echo "atuin: ${atuinBin} is missing (brew install atuin)" >&2
+        exit 127
+      ''
+    else
+      pkgs.atuin;
+
   shellAliases = {
     # General
     l = "ls --all";
@@ -97,7 +115,7 @@ in
         # so only the shell inside the proxy runs the rest. It skips `zsh -c`,
         # scripts, and shells already inside a proxy.
         (lib.mkOrder 90 ''
-          eval "$(${pkgs.atuin}/bin/atuin pty-proxy init zsh)"
+          [[ -x ${atuinBin} ]] && eval "$(${atuinBin} pty-proxy init zsh)"
         '')
         ''
           # Fix TERM for SSH connections from Ghostty
@@ -228,8 +246,10 @@ in
 
     atuin = {
       enable = true;
+      package = atuinPackage;
       enableZshIntegration = true;
-      enableNushellIntegration = true;
+      # On macOS the Nushell init is generated at switch time instead (see nushell below).
+      enableNushellIntegration = !isDarwin;
       settings = {
         auto_sync = true;
         sync_frequency = "5m";
@@ -513,6 +533,9 @@ in
       historyLimit = 1000000;
       keyMode = "vi";
       terminal = "tmux-256color";
+      # macOS: the Homebrew tmux (brews.nix; workmux depends on it too) is the only one,
+      # so the server and every client are the same build (CO-116).
+      package = if isDarwin then null else pkgs.tmux;
       plugins = with pkgs.tmuxPlugins; [
         {
           plugin = catppuccin;
@@ -542,6 +565,12 @@ in
         set -g status-interval 2
         set -g detach-on-destroy off
         set -g renumber-windows on
+        # zsh runs under `atuin pty-proxy` (output capture), so the pane's foreground
+        # command is always atuin and every shell window was named "atuin". For those
+        # panes use the title the shell or program sets instead: "zsh" at the prompt
+        # (oh-my-zsh's user@host:dir), else the running command line or the program's
+        # own title (pi, Claude Code), cut to 24 characters.
+        set -g automatic-rename-format "#{?pane_in_mode,[tmux],#{?#{==:#{pane_current_command},atuin},#{?#{m:*@#{host_short}:*,#{pane_title}},zsh,#{=/24/…:pane_title}},#{pane_current_command}}}#{?pane_dead,[dead],}"
         set -g set-clipboard on
         set -g allow-passthrough on
         set -as terminal-features ",xterm-256color:RGB"
@@ -1405,7 +1434,8 @@ in
         DIRENV_LOG_FORMAT = "";
       };
 
-      extraConfig = ''
+      extraConfig = lib.mkMerge [
+        ''
         # Catppuccin Macchiato color palette
         let catppuccin_macchiato = {
             rosewater: "#f4dbd6"
@@ -1655,7 +1685,17 @@ in
             # Like argo's own table: namespace only matters with -A.
             if ($rows | get namespace | uniq | length) > 1 { $rows } else { $rows | reject namespace }
         }
-      '';
+      ''
+        # atuin on macOS (Homebrew): the init that home-manager would generate at build
+        # time is written at switch time (darwin/home-manager.nix, atuinNushellInit).
+        # Loaded last, after fzf, so atuin keeps ctrl-r; skipped while it is missing.
+        (lib.mkIf isDarwin (
+          lib.mkOrder 2000 ''
+            const atuin_init = "${homeDir}/.local/state/atuin/init.nu"
+            source (if ($atuin_init | path exists) { $atuin_init } else { null })
+          ''
+        ))
+      ];
     };
 
     eza = {

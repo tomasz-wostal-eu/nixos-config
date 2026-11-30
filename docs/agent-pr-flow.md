@@ -325,7 +325,9 @@ is skipped rather than having its tasks closed. Token: `~/.config/codeberg/token
 
 A few binaries are installed by hand and are expected on `$PATH`:
 
-- `codex`, `claude`, `gemini`, `pi` — installed via packages / casks.
+- `codex`, `claude`, `gemini` — installed via packages / casks. `pi` is the Homebrew
+  formula `pi-coding-agent` (`modules/darwin/brews.nix`); the separate pi-clean runtime
+  keeps its own npm install (README, "pi-clean").
   (`workmux` is no longer here: it comes from Homebrew, `modules/darwin/brews.nix`.)
 - pi packages `pi-claude-bridge` and `@tintinweb/pi-subagents` (`pi install
   npm:<name>`; listed in the mutable `~/.pi/agent/settings.json`), and pi logins
@@ -440,5 +442,6 @@ falls back to the stale token when `az` fails.
 ### Pins
 
 `flake.lock` pins `claude-code`, `codex` and `antigravity-cli` (nixpkgs). They move only with
-`nix flake update`. `workmux`, `wt`, `tea` and `forgejo-cli` come from Homebrew and are upgraded
-on every darwin switch (`homebrew.onActivation.upgrade`).
+`nix flake update`. `workmux`, `wt`, `tea`, `forgejo-cli`, `pi` (`pi-coding-agent`), `tmux`,
+`atuin`, `node`, `uv` and `kubectl` (`kubernetes-cli`) come from Homebrew on macOS and are
+upgraded on every darwin switch (`homebrew.onActivation.upgrade`).
