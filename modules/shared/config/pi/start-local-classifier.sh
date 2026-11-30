@@ -5,10 +5,10 @@ log=/tmp/llama-local-classifier.log
 model=qwen3-8b-q4_k_m
 host=http://127.0.0.1:8080
 
-/Users/twostal/.local/bin/llama serve \
+$HOME/.local/bin/llama serve \
   --host 127.0.0.1 \
   --port 8080 \
-  --models-dir /Users/twostal/.local/share/llama/models \
+  --models-dir $HOME/.local/share/llama/models \
   --models-autoload \
   --models-max 1 \
   --ctx-size 8192 \

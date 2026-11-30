@@ -8,7 +8,13 @@
     "npm:pi-claude-bridge",
     "npm:@earendil-works/pi-durable",
     "npm:@tintinweb/pi-subagents",
-    "../../../projects/pi-factory"
+    "../../projects/pi-factory"
+  ],
+  "packagesRemove": [
+    "npm:pi-mcp-adapter"
+  ],
+  "extensionsRemove": [
+    "-builtin:mcp"
   ],
   "theme": "catppuccin-macchiato"
 }

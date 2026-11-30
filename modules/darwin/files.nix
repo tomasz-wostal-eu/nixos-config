@@ -36,5 +36,5 @@
     selection-foreground = cad3f5
   '';
 
-  # The pi-clean runtime (~/dev/pi-clean) is in ./pi-clean.nix.
+  # pi's configuration (~/.pi/agent) is in ./pi-agent.nix.
 }

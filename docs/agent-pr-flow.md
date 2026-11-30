@@ -326,8 +326,8 @@ is skipped rather than having its tasks closed. Token: `~/.config/codeberg/token
 A few binaries are installed by hand and are expected on `$PATH`:
 
 - `codex`, `claude`, `gemini` — installed via packages / casks. `pi` is the Homebrew
-  formula `pi-coding-agent` (`modules/darwin/brews.nix`); the separate pi-clean runtime
-  keeps its own npm install (README, "pi-clean").
+  formula `pi-coding-agent` (`modules/darwin/brews.nix`); its configuration is
+  `modules/darwin/pi-agent.nix` (README, "pi configuration").
   (`workmux` is no longer here: it comes from Homebrew, `modules/darwin/brews.nix`.)
 - pi packages `pi-claude-bridge` and `@tintinweb/pi-subagents` (`pi install
   npm:<name>`; listed in the mutable `~/.pi/agent/settings.json`), and pi logins
@@ -371,8 +371,8 @@ guardrails and cost CO-84). pi stays installed for now: PR review still runs in 
 
 | Was | Now | Where |
 |-----|-----|-------|
-| pi's 11 MCP servers (`~/.config/mcp/mcp.json`) | the same list in Claude Code's user scope | `modules/shared/mcp-servers.nix` is the one source; `claude-code.nix` derives the Claude entries |
-| pi-mcp-adapter `approveTools = "destructive"` | `claude-guard` PreToolUse hook | `modules/shared/claude-code/claude-guard.py`, policy `guard-policy.json` |
+| pi's MCP servers (`~/.pi/agent/mcp.json`, built-in MCP) | the same list in Claude Code's user scope | `modules/shared/mcp-servers.nix` is the one source; `claude-code.nix` derives the Claude entries |
+| the old pi-mcp-adapter `approveTools = "destructive"` | `claude-guard` PreToolUse hook | `modules/shared/claude-code/claude-guard.py`, policy `guard-policy.json` |
 | nothing | Claude Code OTel to `https://otel.tailc90e09.ts.net` (DW-315) | `env` and `otelHeadersHelper` in `~/.claude/settings.json` |
 | `herdr` (package, config, hooks) | removed (CO-83); workmux hooks stay | `modules/shared/packages.nix`, `files.nix` |
 | `workmux` from `nix profile` | Homebrew formula, upgraded on switch | `modules/darwin/brews.nix` |

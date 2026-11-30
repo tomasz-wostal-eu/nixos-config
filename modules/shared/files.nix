@@ -1,7 +1,6 @@
 { pkgs, config, ... }:
 
 let
-  mcpServers = import ./mcp-servers.nix { inherit pkgs; };
 
   # Catppuccin Macchiato. Single source of truth for the configs below that
   # take 24-bit colour (neomutt has +truecolor, khal's palette takes #RRGGBB
@@ -42,17 +41,17 @@ let
 
   homeDir = if pkgs.stdenv.hostPlatform.isDarwin then "/Users/twostal" else "/home/twostal";
 
-  # Structured workmux agent profiles, macOS only: the pi-clean runtime lives there.
+  # Structured workmux agent profiles, macOS only.
   # Spliced into the workmux config.yaml below at column 0 (the first line carries the
   # splice's indent, which is why it is a comment); empty elsewhere.
   workmuxAgents = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
     # Structured profiles for `workmux add <branch> -a <name>`.
-    # `workmux add <branch> -a pi-factory` starts the pi-clean runtime (pi-factory
-    # package, jev/auto) instead of the default agent.
+    # `workmux add <branch> -a pi-factory` starts pi with the pi-factory
+    # package (default model jev/auto, ~/.pi/agent/settings.json) instead of the default agent.
     agents:
       pi-factory:
         type: pi
-        command: ${homeDir}/dev/pi-clean/pi
+        command: pi
   '';
 
   # Auto-tagging for notmuch, derived from what is actually in the mailbox:
@@ -2498,7 +2497,8 @@ in
           - command: <agent:codex>
             split: vertical
 
-      # PR review: pi (default model in ~/.pi/agent/settings.json) orchestrates the
+      # PR review: pi (default model in ~/.pi/agent/settings.json, jev/auto since the
+      # main pi took over pi-clean's config) orchestrates the
       # pi-subagents reviewers — reviewer-openai always, reviewer-ollama when the user
       # says yes. Each writes .workmux/review-<model>.md and `agent-review-post` posts
       # it. `pi` must stay a literal command: that is how workmux recognises it and
@@ -2557,10 +2557,9 @@ in
     hash = "sha256-bQcwdIkvftARigfQ3WnimdONBu+ubx4UnXmqFzHxiVA=";
   }}/themes/catppuccin-macchiato.json";
 
-  # MCP servers for pi (pi-mcp-adapter reads this shared file; its own settings
-  # and tool toggles go to ~/.pi/agent/mcp-adapter.json, so a read-only symlink
-  # is fine). The server list lives in mcp-servers.nix (Claude Code reads it too).
-  ".config/mcp/mcp.json".text = builtins.toJSON { inherit mcpServers; };
+  # MCP servers for pi: pi's built-in MCP reads ~/.pi/agent/mcp.json, which is a managed
+  # copy (modules/darwin/pi-agent.nix) because pi writes enabled/exposure changes into it.
+  # The server list lives in mcp-servers.nix, translated by pi-mcp.nix.
 
   # pi-subagents reviewers for pr-review (piReviewer above). gpt-6-astra is the top
   # OpenAI tier pi lists (ChatGPT OAuth). On the Ollama box the speed is set by VRAM
@@ -2686,6 +2685,23 @@ in
     (subagents-workmux.ts), at most `PI_AGENT_PANES_MAX` (default 4) open at once. Agents
     of a workflow get no pane; follow them in /agents → Workflows. Set `PI_AGENT_PANES=0`
     to turn panes off.
+
+    # Verify before advising
+
+    Before recommending a change (config, endpoint, command, migration), check that it works here:
+    run it, read the docs or code, or test it in a dry run. If it cannot be checked, say so
+    explicitly and do not present it as the fix.
+
+    # Commands and links the user has to copy
+
+    The terminal hard-wraps long lines, so a long command or URL copied from a reply breaks.
+
+    - Keep any command the user has to run to one short line (about 70 characters).
+    - Anything longer: put it in a script under `/tmp/pi-run/` and give `sh /tmp/pi-run/<name>.sh`,
+      or copy it to the clipboard with `pbcopy` and say "it is in the clipboard (⌘V)".
+    - Never paste long URLs inline. Open them for the user (`open -a "Google Chrome" <url>` after
+      checking it worked) or put them in the clipboard; mention that `/copy` or Ctrl+X copies the
+      whole last reply without wrapping, and that on pi's OAuth sign-in screen Ctrl+X copies the URL.
   '';
 
   # pi-subagents run inside the pi process, so workmux (which tracks panes) never
@@ -2714,6 +2730,10 @@ in
   # change it in config/pi/workmux-status.ts and do not run `workmux setup --hooks`
   # for pi, which would try to rewrite the store link.
   ".pi/agent/extensions/workmux-status.ts".source = ./config/pi/workmux-status.ts;
+
+  # The jev/auto router: a local classifier (llama.cpp, start-local-classifier.sh) picks
+  # the model per prompt. Needs the llama.cpp and openai-codex logins in auth.json.
+  ".pi/agent/extensions/jev-router.ts".source = ./config/pi/jev-router.ts;
 
   # One pane per subagent. Two modes:
   # - `pi-agent-pane <type>` (the `review` layout, one per reviewer) waits for pi to

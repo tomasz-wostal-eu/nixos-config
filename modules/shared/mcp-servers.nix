@@ -1,10 +1,14 @@
 { pkgs }:
 
-# The MCP servers pi (pi-mcp-adapter) loads from ~/.config/mcp/mcp.json. One source of
-# truth: claude-code.nix derives the Claude Code user-scope servers from the same data.
-# MCP servers for pi (pi-mcp-adapter reads this shared file; its own settings
-# and tool toggles go to ~/.pi/agent/mcp-adapter.json, so a read-only symlink
-# is fine). Secrets stay in 0600 files: a leading `!` in env runs the command
+# The MCP servers of pi and Claude Code. One source of truth: pi-mcp.nix translates it to
+# pi's built-in format (~/.pi/agent/mcp.json, a managed copy since pi writes enabled and
+# exposure changes into it); claude-code.nix derives the Claude Code user-scope servers.
+# The entries use the shape below, which pi-mcp.nix and claude-code.nix both read:
+# `auth = "oauth"` (pi's built-in OAuth is automatic, so it only drops the key),
+# `bearerToken`, `approveTools` and `openUi` (pi's built-in MCP has no equivalent;
+# approvals are an extension concern, claude-guard covers Claude Code) and `description`
+# (one line pi lists in its system prompt; Claude Code ignores it).
+# Secrets stay in 0600 files: a leading `!` in env runs the command
 # through bash when the server starts.
 # - google-workspace: one server for both accounts (each tool takes
 #   user_google_email; the first call per account opens Google's consent page,
@@ -13,7 +17,7 @@
 #   write. Not in nixpkgs, so uvx with a pinned version.
 # - grafana: token of the claude-mcp service account (Admin, so read-write),
 #   read from drift-warden's Key Vault at start (needs `az login`; ~2 s of
-#   the adapter's 10 s command budget). Rotation: drift-warden
+#   pi's startup budget). Rotation: drift-warden
 #   docs/observability.md. A copy sits in pass (grafana/mcp-sa-token); after
 #   a rotation refresh it from Key Vault.
 # - slack: Slack's hosted server, workspace mistwolf. It has no dynamic client
@@ -52,6 +56,8 @@
 #   creating and scheduling posts), streamable HTTP with the public API key
 #   as a bearer token. The key sits in a 0600 file; the source is Key Vault
 #   kv-driftwardendev (postiz-public-api-key).
+# - radius: pi's own Radius server; pi-only (claude-code.nix skips it), signs in
+#   through the pi-specific `auth.provider`, passed through verbatim.
 # - atuin: `atuin mcp`, search over the shell history (and captured agent
 #   threads) on this machine, stdio. Read-only; no credentials of its own.
 let
@@ -67,14 +73,17 @@ let
 in
 {
   atlassian = {
+    description = "Atlassian Jira and Confluence: issues, pages, search";
     url = "https://mcp.atlassian.com/v1/mcp";
     auth = "oauth";
     approveTools = "destructive";
-    # Its tools hand results to MCP App pages, which pi-mcp-adapter opens
-    # in the browser on every call. false: results come back inline only.
+    # Its tools hand results to MCP App pages; the old pi-mcp-adapter opened them
+    # in the browser on every call (openUi = false kept results inline). pi's
+    # built-in MCP omits MCP App resources, so nothing to set there.
     openUi = false;
   };
   google-workspace = {
+    description = "Google Workspace (two accounts): Gmail read-only, Drive read-write";
     command = uvx;
     args = [
       "workspace-mcp==2.2.0"
@@ -89,6 +98,7 @@ in
     approveTools = "destructive";
   };
   grafana = {
+    description = "Grafana: dashboards, alert rules, datasource queries";
     command = "${pkgs.mcp-grafana}/bin/mcp-grafana";
     env = {
       GRAFANA_URL = "https://grafana.mistwolf.tech";
@@ -97,6 +107,7 @@ in
     approveTools = "destructive";
   };
   slack = {
+    description = "Slack workspace mistwolf: search and read messages, read-only";
     url = "https://mcp.slack.com/mcp";
     auth = "oauth";
     oauth = {
@@ -107,16 +118,19 @@ in
     approveTools = "destructive";
   };
   chrome = {
+    description = "Claude in Chrome: drives the signed-in Chrome browser";
     command = "${pkgs.claude-code}/bin/claude";
     args = [ "--claude-in-chrome-mcp" ];
     approveTools = "destructive";
   };
   kubernetes = {
+    description = "Kubernetes clusters via ~/.kube/config, all contexts";
     command = npx;
     args = [ "-y" "kubernetes-mcp-server@0.0.69" ];
     approveTools = "destructive";
   };
   argocd = {
+    description = "Argo CD at cd.mistwolf.tech: applications, sync, logs";
     command = npx;
     args = [ "-y" "argocd-mcp@0.9.0" "stdio" ];
     env = {
@@ -126,13 +140,15 @@ in
     approveTools = "destructive";
   };
   home-assistant = {
+    description = "Home Assistant Assist: entities exposed to Assist, live state, scripts";
     url = "http://192.168.1.208:8123/api/mcp";
-    # Without auth = "bearer" the adapter ignores bearerToken and tries OAuth.
+    # pi-mcp.nix turns this into an Authorization header (a header disables OAuth).
     auth = "bearer";
     bearerToken = "!cat \"$HOME/.config/home-assistant/token\"";
     approveTools = "destructive";
   };
   ha-mcp = {
+    description = "Home Assistant configuration: automations, scripts, helpers, history, logs";
     command = uvx;
     args = [ "ha-mcp==9.3.0" ];
     env = {
@@ -142,6 +158,7 @@ in
     approveTools = "destructive";
   };
   n8n = {
+    description = "n8n at n8n.mistwolf.tech: node docs, workflows via the API";
     command = npx;
     args = [ "-y" "n8n-mcp@2.99.1" ];
     env = {
@@ -155,14 +172,23 @@ in
     approveTools = "destructive";
   };
   atuin = {
+    description = "Shell history search on this machine (atuin)";
     command = bin "atuin" pkgs.atuin;
     args = [ "mcp" ];
     approveTools = "destructive";
   };
   postiz = {
+    description = "Postiz: scheduled social posts, channels, analytics";
     url = "https://postiz.mistwolf.tech/api/mcp";
     auth = "bearer";
     bearerToken = "!cat \"$HOME/.config/postiz/api-key\"";
     approveTools = "destructive";
+  };
+  radius = {
+    description = "Radius: pi's own MCP server";
+    url = "https://radius.pi.dev/mcp";
+    auth = {
+      provider = "radius";
+    };
   };
 }
