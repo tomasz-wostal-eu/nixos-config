@@ -311,12 +311,14 @@ general work. Its sub-agents, reviewers and the workmux integration are describe
 in [docs/agent-pr-flow.md](docs/agent-pr-flow.md). Everything else lives in
 `modules/shared/files.nix`:
 
-- **MCP servers** in `~/.config/mcp/mcp.json`, read by pi-mcp-adapter: atlassian,
-  google-workspace, grafana, slack, chrome (Claude in Chrome), kubernetes and
-  argocd. Destructive tools require approval. Secrets are never in the store:
-  an env value starting with `!` runs a command when the server starts, which
-  reads a 0600 file or Azure Key Vault. `secrets-restore` recreates those files.
-  The comment above `mcp.json` explains auth and rotation for each server.
+- **MCP servers** in `~/.pi/agent/mcp.json`, pi's built-in MCP (no
+  pi-mcp-adapter): atlassian, google-workspace, grafana, slack, chrome (Claude in
+  Chrome), kubernetes, argocd, radius and more. The list is
+  `modules/shared/mcp-servers.nix`, translated by `modules/shared/pi-mcp.nix`
+  (Claude Code reads the same list). Secrets are never in the store:
+  an env or header value starting with `!` runs a command when the server starts,
+  which reads a 0600 file or Azure Key Vault. `secrets-restore` recreates those
+  files. The comment in `mcp-servers.nix` explains auth and rotation for each server.
 - **Theme**: Catppuccin Macchiato from the `pi-catppuccin` npm package, linked
   into `~/.pi/agent/themes/`. Select it with `"theme"` in the mutable
   `~/.pi/agent/settings.json` (or `/settings`).
@@ -326,26 +328,27 @@ in [docs/agent-pr-flow.md](docs/agent-pr-flow.md). Everything else lives in
 - **Binary**: on macOS `pi` is the Homebrew formula `pi-coding-agent`; nixpkgs on
   Linux.
 
-### pi-clean
+### pi configuration (`~/.pi/agent`)
 
-A second pi runtime, macOS only: `~/dev/pi-clean/pi` runs pi from its own npm
-install in `~/dev/pi-clean` (pinned to 1.6.1, not managed by Nix) with
-`PI_CODING_AGENT_DIR=~/dev/pi-clean/agent`, so `~/.pi/agent` is untouched. The
-workmux agent profile `pi-factory` starts it. `modules/darwin/pi-clean.nix` owns
-its configuration (sources in `modules/shared/config/pi/`):
+`modules/darwin/pi-agent.nix` owns the main pi's configuration (sources in
+`modules/shared/config/pi/`; default model `jev/auto`):
 
-- **Links** (read-only): the launcher, `AGENTS.md`, `models.json` and the theme
-  (the same as `~/.pi/agent`), `claude-bridge.json`, the extensions
-  (`jev-router.ts` for `jev/auto`, the workmux ones) and
-  `bin/start-local-classifier.sh`.
+- **Links** (read-only): `AGENTS.md`, `models.json`, the theme and the extensions
+  (`jev-router.ts` for `jev/auto`, the workmux ones).
 - **Managed copies**: `mcp.json` and `subagents.json`, which pi writes. A switch
   replaces a copy only while it is still the one Nix installed; a copy changed
   since is kept, and the switch says so while Nix has a newer version.
 - **Merged keys**: in `settings.json` a switch sets `theme`, `defaultProvider`
-  and `defaultModel` and adds missing `skills` and `packages` entries; pi's own
-  keys (device id, changelog versions) stay.
-- **Not managed**: logins and tokens (`auth.json`, `mcp-auth.json`), sessions,
-  `models-store.json`, `npm/` (`pi install`), the npm install itself.
+  and `defaultModel`, adds missing `skills` and `packages` entries and removes
+  `npm:pi-mcp-adapter` and `-builtin:mcp`; pi's own keys (device id, changelog
+  versions) stay.
+- **Local classifier**: the LaunchAgent `tech.mistwolf.llama-local-classifier`
+  (home-manager) runs `start-local-classifier.sh`. A hand-made plist with the same
+  label must be removed once before the first switch:
+  `launchctl bootout gui/$(id -u)/tech.mistwolf.llama-local-classifier; rm ~/Library/LaunchAgents/tech.mistwolf.llama-local-classifier.plist`.
+- **Not managed**: logins and tokens (`auth.json`, `mcp-auth.json`; `jev/auto`
+  needs the `llama.cpp` and `openai-codex` entries), sessions, `models-store.json`,
+  `npm/` (`pi install`), `claude-bridge.json`.
 
 ## Mail, calendar, tasks
 

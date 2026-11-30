@@ -11,8 +11,8 @@ _:
   "htmlhint"
   "kind"
   "kubernetes-cli"
-  "node" # node, npm, npx: pi-clean's pi and the npx MCP servers
-  "pi-coding-agent" # `pi` for ~/.pi/agent; pi-clean keeps its own npm install
+  "node" # node, npm, npx: the npx MCP servers
+  "pi-coding-agent" # `pi` for ~/.pi/agent
   "stylelint"
   "tmux" # the only tmux (workmux depends on it; CO-116)
   "uv" # uv, uvx: the uvx MCP servers

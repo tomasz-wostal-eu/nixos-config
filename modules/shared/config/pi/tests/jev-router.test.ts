@@ -3,17 +3,18 @@
  * parent's ModelRuntime and loads the same extensions) is disposed.
  *
  * Run: node --test modules/shared/config/pi/tests/jev-router.test.ts   (node >= 23.6)
- * The pi SDK is taken from $PI_SDK_DIR (default: the pi-clean install).
+ * The pi SDK is taken from $PI_SDK_DIR (default: the Homebrew pi install).
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, beforeEach, describe, test } from "node:test";
 import { pathToFileURL } from "node:url";
 import jevRouter from "../jev-router.ts";
 
-const SDK_DIR = process.env.PI_SDK_DIR ?? join(homedir(), "dev/pi-clean/node_modules/@earendil-works/pi-coding-agent");
+const SDK_DIR =
+	process.env.PI_SDK_DIR ?? "/opt/homebrew/opt/pi-coding-agent/libexec/lib/node_modules/@earendil-works/pi-coding-agent";
 const sdk: any = await import(pathToFileURL(join(SDK_DIR, "dist/index.js")).href);
 const { createAgentSession, DefaultResourceLoader, SessionManager, SettingsManager } = sdk;
 

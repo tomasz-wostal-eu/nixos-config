@@ -82,9 +82,9 @@ in
       }:
       let
         claudeCode = import ../shared/claude-code.nix { inherit pkgs lib; };
-        piClean = import ./pi-clean.nix {
+        piAgent = import ./pi-agent.nix {
           inherit pkgs lib;
-          piFiles = sharedFiles;
+          mcpJson = import ../shared/pi-mcp.nix { inherit pkgs lib; };
         };
       in
       {
@@ -95,7 +95,6 @@ in
             sharedFiles
             additionalFiles
             claudeCode.files
-            piClean.files
           ];
           activation.claudeCode = claudeCode.activation;
           # atuin's agent hooks: every shell command Claude Code, codex and pi
@@ -140,9 +139,9 @@ in
               fi
             fi
           '';
-          # ~/dev/pi-clean: mcp.json and subagents.json as managed copies, the nix keys
-          # of settings.json merged in (pi writes all three; see pi-clean.nix).
-          activation.piClean = piClean.activation;
+          # ~/.pi/agent: mcp.json and subagents.json as managed copies, the nix keys
+          # of settings.json merged in (pi writes all three; see pi-agent.nix).
+          activation.piAgent = piAgent.activation;
           stateVersion = "23.11";
           shellAliases = shared.shellAliases;
           sessionPath = [ "$HOME/.local/bin" ];
@@ -278,6 +277,25 @@ in
             StandardErrorPath = "/Users/${user}/Library/Logs/bugsync.log";
             ProcessType = "Background";
             LowPriorityIO = true;
+          };
+        };
+
+        # llama.cpp server with the local classifier model behind pi's jev/auto router
+        # (modules/shared/config/pi/jev-router.ts). It replaces the hand-made plist of
+        # the same label: boot that one out and delete it before the switch (README, pi).
+        launchd.agents."tech.mistwolf.llama-local-classifier" = {
+          enable = true;
+          config = {
+            Label = "tech.mistwolf.llama-local-classifier";
+            ProgramArguments = [
+              "${pkgs.writeShellScript "start-local-classifier" (builtins.readFile ../shared/config/pi/start-local-classifier.sh)}"
+            ];
+            RunAtLoad = true;
+            KeepAlive = true;
+            ProcessType = "Interactive";
+            LowPriorityIO = true;
+            StandardOutPath = "/tmp/llama-local-classifier.log";
+            StandardErrorPath = "/tmp/llama-local-classifier.log";
           };
         };
 

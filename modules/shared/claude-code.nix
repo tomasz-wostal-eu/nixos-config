@@ -11,6 +11,7 @@ let
   # Servers pi has that Claude Code gets another way.
   skip = {
     atlassian = "the claude.ai Atlassian v2 connector provides the same Jira/Confluence tools";
+    radius = "pi's own server (auth.provider is a pi feature)";
     chrome = "built into Claude Code (`claude --chrome`, /chrome); the pi entry only wraps that flag";
   };
 
@@ -19,7 +20,7 @@ let
   claude = "${pkgs.claude-code}/bin/claude";
   jq = "${pkgs.jq}/bin/jq";
 
-  # pi-mcp-adapter resolves `!cmd` values at start. Claude Code has no such syntax:
+  # pi resolves `!cmd` values at start. Claude Code has no such syntax:
   # stdio secrets go through a bash wrapper (`export K="$(cmd)"; exec server`), HTTP
   # bearer tokens through headersHelper. Nothing secret lands in the Nix store.
   toClaude =
