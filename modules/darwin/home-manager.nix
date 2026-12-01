@@ -429,6 +429,9 @@ in
                     /Users/${user}/Library/Developer
                     /Users/${user}/Library/Metadata
                     /Users/${user}/.config/colima
+                    # one Apple preferences plist the user cannot read (permission denied, 1.12); it made
+                    # every run exit 3. Nothing to restore from it.
+                    /Users/${user}/Library/Group Containers/group.com.apple.secure-control-center-preferences
                     # CI runner working directories
                     /Users/${user}/actions-runner/_work
                     /Users/${user}/gha-runner/_work
