@@ -372,6 +372,7 @@ in
         #   security add-generic-password -U -a restic -s restic-laptop -T /usr/bin/security -w "$(pass show backup/restic-laptop)"
         # Retention 7 daily, 4 weekly, 12 monthly. Prune and a 2 % data check run
         # on Sundays only: both read a lot over NFS.
+        # Full Disk Access: grant it to /opt/homebrew/bin/restic (System Settings, Privacy & Security).
         # Exit 3 of restic means unreadable files (typically a missing Full Disk
         # Access grant): the snapshot is kept, last-success is NOT updated.
         launchd.agents.restic-laptop = {
@@ -379,7 +380,10 @@ in
           config = {
             ProgramArguments = [
               "${pkgs.writeShellScript "restic-laptop" ''
-                export PATH="${pkgs.coreutils}/bin:${pkgs.restic}/bin:/usr/bin:/bin"
+                # restic from Homebrew (brews.nix): /opt/homebrew/bin/restic keeps its path across
+                # upgrades, so the Full Disk Access grant survives; a nix store path changes with every bump.
+                export PATH="${pkgs.coreutils}/bin:/opt/homebrew/bin:/usr/bin:/bin"
+                [ -x /opt/homebrew/bin/restic ] || { echo "restic missing (brew install restic)"; exit 1; }
                 repo=/System/Volumes/Data/mnt/laptop-backup/restic
                 state=/Users/${user}/.local/state/restic-laptop
                 mkdir -p "$state"

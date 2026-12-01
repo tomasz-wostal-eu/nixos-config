@@ -11,6 +11,7 @@ _:
   "htmlhint"
   "kind"
   "kubernetes-cli"
+  "restic" # launchd.agents.restic-laptop (home-manager.nix); a fixed path keeps the Full Disk Access grant (CO-133)
   "node" # node, npm, npx: the npx MCP servers
   "pi-coding-agent" # `pi` for ~/.pi/agent
   "stylelint"
