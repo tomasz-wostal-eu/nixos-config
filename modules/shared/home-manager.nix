@@ -296,9 +296,16 @@ in
           # The default is 10 % of the disk.
           max_disk_usage = "5GB";
         };
-        # Capture coding agents' threads (Claude Code, pi, codex, ...):
-        # `atuin threads search|show|resume`.
-        threads.capture = true;
+        # Capture of coding agents' threads (Claude Code, pi, codex, ...) is off,
+        # decided 1.12: atuin 18.25.1 syncs captured threads "like your history"
+        # (no separate switch), and the transcripts hold credential-shaped text:
+        # 2013 session files, about 1,500 literal password matches, 3 PEM private
+        # keys (counts only, no values). The store is end-to-end encrypted, but
+        # auto_sync would still carry it off the laptop. Turn it on again only
+        # after the sync question is answered (atuin docs on threads), then
+        # `atuin threads search|show|resume` works again. Threads captured
+        # between 25.11 and 1.12 stay in the local store.
+        threads.enabled = false;
         # secrets_filter (on by default) drops commands with AWS/GitHub/
         # Stripe/... keys, but not SonarQube tokens or ad-hoc `FOO_TOKEN=value`.
         # history_filter drops those too (never recorded, never synced).
