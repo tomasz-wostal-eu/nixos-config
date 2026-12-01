@@ -379,7 +379,12 @@ in
           enable = true;
           config = {
             ProgramArguments = [
-              "${pkgs.writeShellScript "restic-laptop" ''
+              "${pkgs.writeScript "restic-laptop" ''
+                #!/bin/sh
+                # Plain /bin/sh on purpose, not writeShellScript (bash from the nix store): the agent
+                # runs `sh -c "exec <script>"`, so the process macOS attributes the file access to is
+                # the script's interpreter. With the store bash the Full Disk Access grant on /bin/sh
+                # never applied (exit 3, 1305 unreadable files under ~/Library, 1.12). POSIX only.
                 # restic from Homebrew (brews.nix): /opt/homebrew/bin/restic keeps its path across
                 # upgrades, so the Full Disk Access grant survives; a nix store path changes with every bump.
                 export PATH="${pkgs.coreutils}/bin:/opt/homebrew/bin:/usr/bin:/bin"
