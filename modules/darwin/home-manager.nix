@@ -359,6 +359,104 @@ in
           };
         };
 
+        # Laptop backup with restic to the home NAS (CO-133, decided in CO-64).
+        # Repository: the laptop-backup share, mounted over the LAN by autofs
+        # (/etc/auto_nfs, kept by hand). Away from home the share does not
+        # answer, the job skips quietly and the missing last-success file is
+        # what a watchdog assertion looks at (48 h). Why LAN only: the NAS runs
+        # Tailscale in userspace mode and sees every tailnet client as 127.0.0.1,
+        # the address the cluster nodes also come from.
+        # The repository password lives in the login Keychain (item
+        # restic-laptop), because the copy in `pass` is encrypted to a key with a
+        # passphrase and an unattended job cannot answer pinentry. Add it with:
+        #   security add-generic-password -U -a restic -s restic-laptop -T /usr/bin/security -w "$(pass show backup/restic-laptop)"
+        # Retention 7 daily, 4 weekly, 12 monthly. Prune and a 2 % data check run
+        # on Sundays only: both read a lot over NFS.
+        # Exit 3 of restic means unreadable files (typically a missing Full Disk
+        # Access grant): the snapshot is kept, last-success is NOT updated.
+        launchd.agents.restic-laptop = {
+          enable = true;
+          config = {
+            ProgramArguments = [
+              "${pkgs.writeShellScript "restic-laptop" ''
+                export PATH="${pkgs.coreutils}/bin:${pkgs.restic}/bin:/usr/bin:/bin"
+                repo=/System/Volumes/Data/mnt/laptop-backup/restic
+                state=/Users/${user}/.local/state/restic-laptop
+                mkdir -p "$state"
+                export RESTIC_REPOSITORY="$repo"
+                export RESTIC_PASSWORD_COMMAND="/usr/bin/security find-generic-password -a restic -s restic-laptop -w"
+                export RESTIC_CACHE_DIR=/Users/${user}/Library/Caches/restic
+                echo "=== $(date '+%Y-%m-%d %H:%M:%S') restic-laptop ==="
+                # autofs mounts on first access; away from home that hangs or fails.
+                timeout 30 test -f "$repo/config" || { echo "NAS repository not reachable, skipping"; exit 0; }
+                rc=0
+                restic backup /Users/${user} --host laptop --tag scheduled \
+                  --exclude-file=${pkgs.writeText "restic-laptop-excludes" ''
+                    # caches and tool state that is downloaded again
+                    /Users/${user}/Library/Caches
+                    /Users/${user}/.cache
+                    /Users/${user}/.npm
+                    /Users/${user}/.gradle
+                    /Users/${user}/.bun
+                    /Users/${user}/.pub-cache
+                    /Users/${user}/.android
+                    /Users/${user}/.config/.android
+                    /Users/${user}/go/pkg
+                    /Users/${user}/.vscode/extensions
+                    /Users/${user}/.local/share/nvim
+                    /Users/${user}/.local/share/containers
+                    /Users/${user}/.Trash
+                    # cloud files streamed on demand (Google Drive was 957 GB, reading them downloads
+                    # them) and the File Provider databases behind them
+                    /Users/${user}/Library/CloudStorage
+                    /Users/${user}/Library/Mobile Documents
+                    /Users/${user}/Library/Application Support/FileProvider
+                    # virtual machines, SDKs, other people's app data
+                    /Users/${user}/Library/Containers/com.docker.docker
+                    /Users/${user}/Library/Application Support/Claude/vm_bundles
+                    /Users/${user}/Library/Application Support/Google
+                    /Users/${user}/Library/Application Support/Steam
+                    /Users/${user}/Library/Android
+                    /Users/${user}/Library/Developer
+                    /Users/${user}/Library/Metadata
+                    /Users/${user}/.config/colima
+                    # CI runner working directories
+                    /Users/${user}/actions-runner/_work
+                    /Users/${user}/gha-runner/_work
+                    # build output inside projects and worktrees
+                    **/node_modules
+                    **/.venv
+                    **/.terraform
+                  ''} \
+                  --exclude-caches || rc=$?
+                echo "backup exit $rc"
+                case $rc in
+                  0) date -u +%Y-%m-%dT%H:%M:%SZ > "$state/last-success" ;;
+                  3) echo "some files could not be read (Full Disk Access?); last-success not updated" ;;
+                  *) echo "backup failed" ;;
+                esac
+                echo "$rc $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$state/last-run"
+                [ "$rc" = 0 ] || [ "$rc" = 3 ] || exit "$rc"
+                restic forget --host laptop --keep-daily 7 --keep-weekly 4 --keep-monthly 12 || exit 1
+                if [ "$(date +%u)" = 7 ]; then
+                  restic prune || exit 1
+                  restic check --read-data-subset=2% || exit 1
+                fi
+                exit "$rc"
+              ''}"
+            ];
+            RunAtLoad = false;
+            # Calendar, not StartInterval: a run missed while the laptop sleeps
+            # happens after wake. Docker-prune is at 12:00, this is one hour later.
+            StartCalendarInterval = [ { Hour = 13; Minute = 0; } ];
+            StandardOutPath = "/Users/${user}/Library/Logs/restic-laptop.log";
+            StandardErrorPath = "/Users/${user}/Library/Logs/restic-laptop.log";
+            ProcessType = "Background";
+            LowPriorityIO = true;
+            Nice = 10;
+          };
+        };
+
         # Watchdog for the local k3d cluster (drift-warden DW-372). From 21.11 to
         # 25.11 its containers ran but k3s did not listen (the server node had
         # come back on another address), and every arm64 build fell back to
