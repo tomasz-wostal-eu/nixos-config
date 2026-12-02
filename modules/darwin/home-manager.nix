@@ -398,6 +398,10 @@ in
                 echo "=== $(date '+%Y-%m-%d %H:%M:%S') restic-laptop ==="
                 # autofs mounts on first access; away from home that hangs or fails.
                 timeout 30 test -f "$repo/config" || { echo "NAS repository not reachable, skipping"; exit 0; }
+                # An interactive `restic ls | head` died of SIGPIPE on 1.12 and left its lock in the
+                # repo. Plain `restic unlock` removes only stale locks (older than 30 min, or from a
+                # gone process on this host), so it is safe here.
+                restic unlock || echo "restic unlock failed, continuing"
                 rc=0
                 restic backup /Users/${user} --host laptop --tag scheduled \
                   --exclude-file=${pkgs.writeText "restic-laptop-excludes" ''
@@ -449,11 +453,17 @@ in
                 esac
                 echo "$rc $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$state/last-run"
                 [ "$rc" = 0 ] || [ "$rc" = 3 ] || exit "$rc"
-                restic forget --host laptop --keep-daily 7 --keep-weekly 4 --keep-monthly 12 || exit 1
-                if [ "$(date +%u)" = 7 ]; then
-                  restic prune || exit 1
-                  restic check --read-data-subset=2% || exit 1
+                # last-maintenance: "<rc> <UTC time> <step>", step = ok|forget|prune|check. Read by the
+                # content-ops watchdog A23, which otherwise only sees last-success (backup).
+                m=ok
+                restic forget --retry-lock 10m --host laptop --keep-daily 7 --keep-weekly 4 --keep-monthly 12 || m=forget
+                if [ "$m" = ok ] && [ "$(date +%u)" = 7 ]; then
+                  restic prune --retry-lock 10m || m=prune
+                  if [ "$m" = ok ]; then restic check --retry-lock 10m --read-data-subset=2% || m=check; fi
                 fi
+                mrc=0; [ "$m" = ok ] || mrc=1
+                echo "$mrc $(date -u +%Y-%m-%dT%H:%M:%SZ) $m" > "$state/last-maintenance"
+                [ "$mrc" = 0 ] || { echo "maintenance failed at $m"; exit 1; }
                 exit "$rc"
               ''}"
             ];
