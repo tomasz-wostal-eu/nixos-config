@@ -53,7 +53,6 @@ _:
   "kdenlive"
   "obs"
   "spotify"
-  "freecad"
 
   # Utilities
   "aerospace"
