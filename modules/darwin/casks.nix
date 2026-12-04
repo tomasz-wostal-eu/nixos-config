@@ -39,6 +39,9 @@ _:
   # Kubernetes Tools
   "freelens"
 
+  # CAD
+  "freecad"
+
   # AI Tools
   "chatgpt"
   "claude"

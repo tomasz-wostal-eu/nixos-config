@@ -23,5 +23,4 @@ _:
   "tea"
   "forgejo-cli"
   "yq"
-  "freecad"
 ]
