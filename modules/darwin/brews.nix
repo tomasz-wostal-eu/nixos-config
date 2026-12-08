@@ -16,6 +16,7 @@ _:
   "pi-coding-agent" # `pi` for ~/.pi/agent
   "stylelint"
   "tmux" # the only tmux (workmux depends on it; CO-116)
+  "ttyd" # vhs records through it (content-ops video tapes)
   "uv" # uv, uvx: the uvx MCP servers
   "watch"
   "timvw/tap/wt"
