@@ -1,6 +1,7 @@
 # claude-guard: PreToolUse hook for Claude Code (main session and subagents).
 # Reads the hook JSON on stdin and answers with a permissionDecision on stdout:
-#   deny  - secret files, force-push / history rewrites on main, bare Key Vault secrets
+#   deny  - secret files, force-push / history rewrites on main, bare Key Vault secrets,
+#           bare `workmux add` (starts an idle agent)
 #   ask   - destructive MCP tools that are not on the allow list
 #   (no output) - everything else; Claude Code's own permission rules decide.
 # Every deny/ask is appended to $CLAUDE_GUARD_LOG_DIR/blocks.jsonl (default
@@ -236,6 +237,21 @@ def git_rule(cmd, cwd):
     return None
 
 
+# --- workmux add ------------------------------------------------------------
+
+# Any of these makes `workmux add` safe: a task, a headless worktree, or plain shells.
+WORKMUX_OK = {"-p", "--prompt", "-P", "--prompt-file", "--headless", "-C", "--no-pane-cmds", "-l", "--layout"}
+
+
+def workmux_rule(cmd):
+    for seg in segments(cmd):
+        words = [t for t in seg if not re.match(r"\w+=", t)]  # drop VAR=x prefixes
+        if len(words) > 1 and os.path.basename(words[0]) == "workmux" and words[1] == "add":
+            if not any(a.split("=", 1)[0] in WORKMUX_OK for a in words[2:]):
+                return "workmux-add-bare"
+    return None
+
+
 # --- MCP gates --------------------------------------------------------------
 
 def mcp_rule(tool, policy):
@@ -263,6 +279,8 @@ REASONS = {
     "git-force-push-main": "Blocked: force-push to main. Push a branch and open a PR.",
     "git-push-delete-main": "Blocked: deleting main on the remote.",
     "git-history-rewrite-main": "Blocked: history rewrite on main. Work on a feature branch.",
+    "workmux-add-bare": "Blocked: a bare `workmux add` starts an idle agent that sits for days. "
+    "Add --headless to create the worktree without an agent, or pass -p \"<task>\".",
     "mcp-gate": "Destructive MCP tool, not on the allow list (mcp_allow in guard-policy.json).",
 }
 
@@ -275,7 +293,7 @@ def decide(data, policy):
     cwd = data.get("cwd") or os.getcwd()
     if tool == "Bash":
         cmd = ti.get("command", "")
-        for rule in (secret_in_command(cmd), keyvault_rule(cmd), git_rule(cmd, cwd)):
+        for rule in (secret_in_command(cmd), keyvault_rule(cmd), git_rule(cmd, cwd), workmux_rule(cmd)):
             if rule:
                 return "deny", rule, cmd
         return None
