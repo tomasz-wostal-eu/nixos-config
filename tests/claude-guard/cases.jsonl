@@ -82,3 +82,13 @@
 {"name": "Slack connector post", "expect": "ask", "input": {"tool_name": "mcp__claude_ai_Slack__slack_send_message", "tool_input": {"text": "hi"}, "cwd": "@FEAT@", "session_id": "s1"}}
 {"name": "Postiz create post", "expect": "ask", "input": {"tool_name": "mcp__postiz__createPost", "tool_input": {}, "cwd": "@FEAT@", "session_id": "s1"}}
 {"name": "WebFetch", "expect": "allow", "input": {"tool_name": "WebFetch", "tool_input": {"url": "https://example.com"}, "cwd": "@FEAT@", "session_id": "s1"}}
+{"name": "workmux add bare", "expect": "deny", "input": {"tool_name": "Bash", "tool_input": {"command": "cd ~/projects/x && workmux add feat/a --base origin/main"}, "cwd": "@FEAT@", "session_id": "s1"}}
+{"name": "workmux add headless", "expect": "allow", "input": {"tool_name": "Bash", "tool_input": {"command": "workmux add feat/a --base origin/main --headless"}, "cwd": "@FEAT@", "session_id": "s1"}}
+{"name": "workmux add prompt", "expect": "allow", "input": {"tool_name": "Bash", "tool_input": {"command": "workmux add feat/a -p 'do it'"}, "cwd": "@FEAT@", "session_id": "s1"}}
+{"name": "workmux add prompt-file", "expect": "allow", "input": {"tool_name": "Bash", "tool_input": {"command": "workmux add feat/a --prompt-file=/tmp/p.md"}, "cwd": "@FEAT@", "session_id": "s1"}}
+{"name": "workmux add no-pane-cmds", "expect": "allow", "input": {"tool_name": "Bash", "tool_input": {"command": "workmux add feat/a -C"}, "cwd": "@FEAT@", "session_id": "s1"}}
+{"name": "workmux add bare after semicolon", "expect": "deny", "input": {"tool_name": "Bash", "tool_input": {"command": "git fetch; workmux add feat/a"}, "cwd": "@FEAT@", "session_id": "s1"}}
+{"name": "workmux list is fine", "expect": "allow", "input": {"tool_name": "Bash", "tool_input": {"command": "workmux list && echo workmux add x"}, "cwd": "@FEAT@", "session_id": "s1"}}
+{"name": "workmux add -bC cluster", "expect": "allow", "input": {"tool_name": "Bash", "tool_input": {"command": "workmux add feat/a -bC"}, "cwd": "@FEAT@", "session_id": "s1"}}
+{"name": "workmux add -Cb cluster", "expect": "allow", "input": {"tool_name": "Bash", "tool_input": {"command": "workmux add feat/a -Cb"}, "cwd": "@FEAT@", "session_id": "s1"}}
+{"name": "workmux add -bq cluster is bare", "expect": "deny", "input": {"tool_name": "Bash", "tool_input": {"command": "workmux add feat/a -bq"}, "cwd": "@FEAT@", "session_id": "s1"}}
