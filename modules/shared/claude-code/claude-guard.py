@@ -247,7 +247,8 @@ def workmux_rule(cmd):
     for seg in segments(cmd):
         words = [t for t in seg if not re.match(r"\w+=", t)]  # drop VAR=x prefixes
         if len(words) > 1 and os.path.basename(words[0]) == "workmux" and words[1] == "add":
-            if not any(a.split("=", 1)[0] in WORKMUX_OK for a in words[2:]):
+            # a cluster such as -bC or -Cb counts when it holds one of the short flags
+            if not any(a.split("=", 1)[0] in WORKMUX_OK or re.fullmatch(r"-[A-Za-z]{2,}", a) and re.search("[CpPl]", a) for a in words[2:]):
                 return "workmux-add-bare"
     return None
 

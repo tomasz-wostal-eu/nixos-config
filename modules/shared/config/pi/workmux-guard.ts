@@ -48,7 +48,8 @@ export function isBareWorkmuxAdd(command: string): boolean {
 	return segments(command).some((seg) => {
 		const words = seg.filter((w) => !/^\w+=/.test(w)); // drop VAR=x prefixes
 		if (words.length < 2 || words[0].split("/").pop() !== "workmux" || words[1] !== "add") return false;
-		return !words.slice(2).some((w) => OK_FLAGS.has(w.split("=")[0]));
+		// A cluster such as -bC or -Cb counts when it holds one of the short flags.
+		return !words.slice(2).some((w) => OK_FLAGS.has(w.split("=")[0]) || /^-[A-Za-z]{2,}$/.test(w) && /[CpPl]/.test(w));
 	});
 }
 

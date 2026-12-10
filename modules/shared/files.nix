@@ -2758,7 +2758,11 @@ in
   #   the pane PI_AGENT_PANE_LINGER seconds (default 30), long enough to read why.
   # A pane does not wait for ever: a layout pane whose reviewer never starts exits after
   # PI_AGENT_PANE_WAIT seconds (default 600), and an --id pane whose state says `working`
-  # but has not been updated for PI_AGENT_PANE_STALE seconds (default 1800) exits too.
+  # is stale exits too. The extension writes state only on start and on complete/fail, so
+  # stale means both `updated` and the mtime of the state's `outputFile` (the transcript,
+  # which grows while the agent works) are older than PI_AGENT_PANE_STALE seconds (default
+  # 1800). With no readable outputFile only `updated` counts, against the much larger
+  # PI_AGENT_PANE_STALE_BLIND (default 14400, 4 h).
   # Either way it mirrors the agent's status (sidebar, dashboard) and its transcript.
   # It has to be one long-lived process: workmux forgets an agent whose pane changes
   # its foreground command.
@@ -2804,6 +2808,7 @@ in
 
       wait = seconds("PI_AGENT_PANE_WAIT", 600)
       stale = seconds("PI_AGENT_PANE_STALE", 1800)
+      stale_blind = seconds("PI_AGENT_PANE_STALE_BLIND", 14400)
 
 
       def workmux(*args):
@@ -2939,11 +2944,18 @@ in
                   # A run that never wrote its state would otherwise leave the pane for good.
                   if finished and now - finished >= linger or not state and now - started >= linger:
                       return
-                  # `updated` is epoch milliseconds; a working run that went quiet is dead.
+                  # `updated` is epoch milliseconds. A working run is dead when its state and
+                  # its transcript (which grows while it works) have both gone quiet.
                   updated = state.get("updated") if state else None
-                  if state and state.get("status") == "working" and isinstance(updated, (int, float)) and now - updated / 1000 >= stale:
-                      print(f"{DIM}{label}: no update for {stale}s (PI_AGENT_PANE_STALE), closing{OFF}", flush=True)
-                      return
+                  if state and state.get("status") == "working" and isinstance(updated, (int, float)):
+                      try:
+                          logged = os.path.getmtime(path) if path else None
+                      except OSError:
+                          logged = None
+                      limit = stale if logged is not None else stale_blind
+                      if now - max(updated / 1000, logged or 0) >= limit:
+                          print(f"{DIM}{label}: no activity for {limit}s (PI_AGENT_PANE_STALE), closing{OFF}", flush=True)
+                          return
               elif not seen and time.time() - started >= wait:
                   print(f"{DIM}{name}: not started within {wait}s (PI_AGENT_PANE_WAIT), closing{OFF}", flush=True)
                   return

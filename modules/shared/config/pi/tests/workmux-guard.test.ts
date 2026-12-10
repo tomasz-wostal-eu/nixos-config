@@ -20,9 +20,15 @@ const fine = [
 	"workmux add feat/a -l review",
 	"workmux list && workmux rm feat/a",
 	'echo "workmux add x"',
+	"workmux add feat/a -bC",
+	"workmux add feat/a -Cb",
+];
+const bareClusters = [
+	"workmux add feat/a -bq",
 ];
 
 test("bare adds are detected", () => bare.forEach((c) => assert.equal(isBareWorkmuxAdd(c), true, c)));
+test("clusters without C, p, P or l are bare", () => bareClusters.forEach((c) => assert.equal(isBareWorkmuxAdd(c), true, c)));
 test("adds with a task, headless or plain shells pass", () => fine.forEach((c) => assert.equal(isBareWorkmuxAdd(c), false, c)));
 
 test("the tool_call handler blocks with a reason naming --headless", async () => {
