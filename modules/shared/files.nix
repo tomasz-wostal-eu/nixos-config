@@ -2696,6 +2696,12 @@ in
     Create worktrees with `workmux add <branch> --base origin/main --headless`. A bare add starts
     an idle agent in the new window (workmux-guard.ts blocks it).
 
+    Cleanup always covers the remote too: once a PR is merged (or a job is dropped), remove its
+    worktree (`workmux remove -f`, a squash merge makes git think the branch is unmerged), the
+    local branch and the remote branch (`git push origin --delete <branch>`), then `git fetch
+    --prune`. Check first that the worktree is clean and nothing is unpushed. Leave other
+    people's and other sessions' worktrees and branches alone.
+
     # Verify before advising
 
     Before recommending a change (config, endpoint, command, migration), check that it works here:
