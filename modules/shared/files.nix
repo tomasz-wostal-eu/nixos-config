@@ -2656,6 +2656,9 @@ in
 
     - `scout` for searching and reading (find files, grep symbols, where is X defined).
     - `worker` for well-specified edits, docs and running checks.
+    - `general-purpose` for work that needs MCP (Jira, Kubernetes, Grafana, Argo CD, n8n, Slack,
+      Postiz, Google Workspace): it is the only subagent that keeps MCP tools. `scout` and `worker`
+      have none, on purpose. Give it a task that names the system and says whether it may change it.
     - Keep design decisions, integration and the final verification in the main session.
     - Launch independent subagents in parallel.
 
