@@ -2659,6 +2659,8 @@ in
     - `general-purpose` for work that needs MCP (Jira, Kubernetes, Grafana, Argo CD, n8n, Slack,
       Postiz, Google Workspace): it is the only subagent that keeps MCP tools. `scout` and `worker`
       have none, on purpose. Give it a task that names the system and says whether it may change it.
+    - Before `factory run` on a repository whose AGENTS.md requires a forge issue (Codeberg/GitHub)
+      before work, have `general-purpose` create it; the factory has no step for that (CO-145 dropped).
     - Keep design decisions, integration and the final verification in the main session.
     - Launch independent subagents in parallel.
 
