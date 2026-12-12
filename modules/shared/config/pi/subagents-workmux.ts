@@ -15,7 +15,7 @@ export default function (pi: ExtensionAPI) {
   let hasUI = false;
   // Most recent dynamic pane; the next one is split off it, so they stack.
   let lastPane: string | undefined;
-  // Ids of the dynamic panes opened so far that may still exist. Pruned against tmux
+  // Ids of the dynamic panes opened so far that may still exist. Pruned against the multiplexer
   // before every open, so panes left over from a previous session age out by themselves.
   const openPanes = new Set<string>();
   // Agents owned by a pi-subagents workflow: its children carry `workflowId`, and what
@@ -62,15 +62,24 @@ export default function (pi: ExtensionAPI) {
     }
   }
 
-  function tmux(...args: string[]): string {
-    return execFileSync("tmux", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  function run(cmd: string, args: string[]): string {
+    return execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  }
+
+  // The multiplexer that hosts pi: tmux wins (it may run inside Rex), then Rex.
+  function origin(): { kind: "tmux" | "rex"; id: string } | undefined {
+    if (process.env.TMUX_PANE) return { kind: "tmux", id: process.env.TMUX_PANE };
+    if (process.env.REX_BLOCK) return { kind: "rex", id: process.env.REX_BLOCK };
+    return undefined;
   }
 
   // tmux 3.8 prints nothing and exits 0 for a pane that is gone, so only an exact
-  // echo of the id counts as alive.
-  function alive(paneId: string): boolean {
+  // echo of the id counts as alive. Rex fails for an unknown block; its answer is
+  // still compared by exact id.
+  function alive(kind: "tmux" | "rex", paneId: string): boolean {
     try {
-      return tmux("display", "-p", "-t", paneId, "#{pane_id}") === paneId;
+      if (kind === "tmux") return run("tmux", ["display", "-p", "-t", paneId, "#{pane_id}"]) === paneId;
+      return JSON.parse(run("rex", ["block", "inspect", paneId, "--json"]))?.block?.block_id === paneId;
     } catch {
       return false;
     }
@@ -90,8 +99,8 @@ export default function (pi: ExtensionAPI) {
   }
 
   function openPane(data: Lifecycle) {
-    const origin = process.env.TMUX_PANE;
-    if (!origin || !hasUI || !cwd || process.env.PI_AGENT_PANES === "0") return;
+    const host = origin();
+    if (!host || !hasUI || !cwd || process.env.PI_AGENT_PANES === "0") return;
     // Agents owned by a pi-subagents workflow (and everything they spawn) are shown in
     // its own workflow inspector; a fan-out would otherwise open one pane per child.
     if (inWorkflow(data)) return;
@@ -99,18 +108,29 @@ export default function (pi: ExtensionAPI) {
     if (!/^[\w.-]+$/.test(data.id) || !/^[\w.-]+$/.test(data.type)) return;
     if (claimed(data.type)) return;
     // Forget panes that have closed, then respect the cap.
-    for (const id of [...openPanes]) if (!alive(id)) openPanes.delete(id);
+    for (const id of [...openPanes]) if (!alive(host.kind, id)) openPanes.delete(id);
     if (openPanes.size >= MAX_PANES) return;
     try {
       // If the previous pane has closed, start a new column instead.
-      const place = lastPane && alive(lastPane) ? ["-v", "-t", lastPane] : ["-h", "-l", "40%", "-t", origin];
-      lastPane = tmux(
-        "split-window", "-d", ...place, "-P", "-F", "#{pane_id}", "-c", cwd,
-        "pi-agent-pane", "--id", data.id,
-      );
+      const stack = lastPane !== undefined && alive(host.kind, lastPane);
+      if (host.kind === "tmux") {
+        const place = stack ? ["-v", "-t", lastPane!] : ["-h", "-l", "40%", "-t", host.id];
+        lastPane = run("tmux", [
+          "split-window", "-d", ...place, "-P", "-F", "#{pane_id}", "-c", cwd,
+          "pi-agent-pane", "--id", data.id,
+        ]);
+      } else {
+        // Rex splits the focused block unless told otherwise, so always pass -b.
+        const place = stack ? ["-b", lastPane!, "--split", "below"] : ["-b", host.id, "--split", "right"];
+        const out = JSON.parse(run("rex", [
+          "split", ...place, "--ratio", "40", "--focus=false", "-c", cwd, "--json",
+          "--", "pi-agent-pane", "--id", data.id,
+        ]));
+        lastPane = String(out.block_ids[0]);
+      }
       openPanes.add(lastPane);
     } catch {
-      // No tmux server, no room for a split: the subagent still runs.
+      // No tmux/Rex server, no room for a split: the subagent still runs.
     }
   }
 
@@ -132,7 +152,7 @@ export default function (pi: ExtensionAPI) {
   pi.on("session_start", async (_event, ctx) => {
     cwd = ctx.cwd;
     hasUI = ctx.hasUI;
-    // lastPane and openPanes survive: they are validated against tmux when used.
+    // lastPane and openPanes survive: they are validated against the multiplexer when used.
     // workflowAgents survives too: a running workflow outlives /new, and its later
     // descendants are recognised only through their parent chain.
     running.clear();

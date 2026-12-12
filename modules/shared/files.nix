@@ -1060,37 +1060,37 @@ in
         - key: g
           name: lazygit
           command: >-
-            tmux new-window '
+            mux-window '
               cd {{.RepoPath}} && lazygit
             '
         - key: r
           name: review (pi + subagents)
           command: >-
-            tmux new-window '
+            mux-window '
               cd {{.RepoPath}} && pr-review-repo {{.PrNumber}}; printf "press enter "; read x
             '
         - key: P
           name: post reviews to the PR
           command: >-
-            tmux new-window '
+            mux-window '
               cd {{.RepoPath}} && agent-review-post "$(workmux path pr-{{.PrNumber}})"; printf "press enter "; read x
             '
         - key: i
           name: CI of the PR head (pr-ci)
           command: >-
-            tmux new-window '
+            mux-window '
               cd {{.RepoPath}} && pr-ci {{.PrNumber}}; printf "press enter "; read x
             '
         - key: D
           name: Argo CD and Kargo state (pr-deploy)
           command: >-
-            tmux new-window '
+            mux-window '
               cd {{.RepoPath}} && pr-deploy {{.PrNumber}}; printf "press enter "; read x
             '
         - key: C
           name: claude review
           command: >-
-            tmux new-window '
+            mux-window '
               cd {{.RepoPath}} && claude "Review PR {{.PrNumber}} in {{.RepoName}}. Run: tea pulls {{.PrNumber}} --comments for the description, and git fetch origin pull/{{.PrNumber}}/head && git diff origin/main...FETCH_HEAD for the changes. Provide a thorough code review."
             '
     theme:
@@ -1488,6 +1488,18 @@ in
       -d grant_type=refresh_token \
       https://oauth2.googleapis.com/token \
       | "$jq" -re .access_token
+  '';
+
+  # `mux-window '<shell command>'`: run a command in a new window of whichever
+  # multiplexer hosts the caller. tmux wins (it may run inside Rex).
+  ".local/bin/mux-window".source = pkgs.writeShellScript "mux-window" ''
+    if [ -n "''${TMUX:-}" ]; then
+      exec tmux new-window "$1"
+    elif [ -n "''${REX_BLOCK:-}" ]; then
+      exec rex run -- sh -c "$1"
+    else
+      exec sh -c "$1"
+    fi
   '';
 
   # Three-pane dashboard for the sesh "inbox" window: neomutt on the left,
