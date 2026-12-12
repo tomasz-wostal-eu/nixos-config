@@ -31,6 +31,10 @@
       url = "github:pfassina/lazyvim-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    rex = {
+      url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -45,6 +49,7 @@
       nixpkgs,
       disko,
       lazyvim,
+      rex,
     }@inputs:
     let
       user = "twostal";
@@ -129,6 +134,24 @@
                 useUserPackages = true;
                 backupFileExtension = "backup";
                 extraSpecialArgs = { inherit lazyvim; };
+                # Rex.app comes from the `rex-app` cask (auto-updates); the module
+                # only installs the terminfo entry and the ssh guard. The package is
+                # share-only so no second bin/rex shadows the cask's.
+                sharedModules = [
+                  rex.homeManagerModules.default
+                  (
+                    { pkgs, ... }:
+                    {
+                      programs.rex = {
+                        enable = true;
+                        package = pkgs.runCommand "rex-terminfo-guard" { } ''
+                          mkdir -p $out
+                          ln -s ${rex.packages.${system}.rex}/share $out/share
+                        '';
+                      };
+                    }
+                  )
+                ];
               };
             }
             nix-homebrew.darwinModules.nix-homebrew

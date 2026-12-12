@@ -744,8 +744,6 @@ in
     ssh = {
       enable = true;
       enableDefaultConfig = false;
-      # rex terminfo setup writes here; ~/.ssh/config is a read-only symlink.
-      includes = [ "~/.config/rex/ssh_config" ];
       settings = {
         "*" = {
           IdentityFile = "~/.ssh/id_ed25519";
