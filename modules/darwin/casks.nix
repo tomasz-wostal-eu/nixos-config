@@ -21,6 +21,7 @@ _:
 
   # Terminals
   "ghostty"
+  "rex-app" # Superlogical Rex: multiplexer + terminal, stable channel (tmux stays on NixOS)
 
   # Communication Tools
   "discord"
