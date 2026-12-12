@@ -100,10 +100,29 @@ flake.nix              # Entry point
 - LazyVim (Neovim) with LSP support
 - Catppuccin Macchiato theme everywhere (Ghostty, tmux, pi, terminal apps)
 - Ghostty terminal (90% opacity, background blur)
-- tmux with custom keybindings
+- tmux with custom keybindings (NixOS); Rex on macOS, see [Rex on macOS](#rex-on-macos)
 - pi coding agent with sub-agents and MCP servers (see below)
 - Terminal mail, calendar and issue tracking (see below)
 - Multi-agent PR workflow on workmux (Codeberg + GitHub) — see [docs/agent-pr-flow.md](docs/agent-pr-flow.md)
+
+## Rex on macOS
+
+On macOS the terminal multiplexer is [Rex](https://www.superlogical.com/rex) (Superlogical, `rex-app` cask, 1.0.1); NixOS keeps tmux.
+
+- `~/.config/rex/init.lua` is kept outside Nix. Prefix is `ctrl+a` like tmux: `C-a C-c` new tab, `H`/`L` tabs, `1`-`9` go to tab, `s`/`v` split, `hjkl` focus, `z` zoom, `c` close, `[` copy mode, `p` floating, `m` float restore, `W` workmux dashboard, `D` tea-dash, `S` session switch, `R` reload, `T` sesh picker, `u` sesh URLs, `b` sesh last.
+- `programs.rex` (flake input `rex`, share-only package) installs terminfo `xterm-rex` and the ssh guard; there is no second `bin/rex`.
+- sesh 2.36 comes from an overlay (`overlays/30-sesh-rex.nix`) and picks Rex when `REX_BLOCK` is set and `TMUX` is not.
+- workmux 0.1.286 has an experimental Rex backend (auto via `REX_BLOCK`; `workmux add --headless` works, sidebar/dashboard work, new tabs append at the end).
+- The pi extension `subagents-workmux.ts` opens subagent panes via tmux (`TMUX_PANE`) or Rex (`REX_BLOCK`); tea-dash keys go through `mux-window` (tmux `new-window` or `rex run`).
+- pi-factory selects its multiplexer with `PI_FACTORY_MUX=tmux|rex` or `"mux"` in `config/factory.json`.
+
+Gotchas:
+
+- Remote Control must be on (Rex Settings > General); sesh and workmux need it to switch sessions.
+- `rex run`/`split` use a login non-interactive shell that skips `.zshrc`, so Homebrew's `shellenv` lives in `.zprofile` to keep `PATH` right.
+- After a Rex server restart, old panes keep the previous `TERM`; open a new pane to get `xterm-rex`.
+
+Not migrated (still tmux, relevant on NixOS): television tmux channels, tmux-inbox, tmux-cpu/mem.
 
 ## Shells
 

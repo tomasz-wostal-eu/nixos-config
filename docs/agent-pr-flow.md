@@ -6,8 +6,8 @@ parallel, and how a PR gets reviewed and commented on — for both **Codeberg**
 (the primary forge) and **GitHub** (mirrors and GitHub-only repos).
 
 The whole flow is built on **[workmux](https://github.com/raine/workmux)** (git
-worktrees + tmux sessions) plus a set of small helper scripts. Authoring agents
-(`claude`, `codex`) are independent CLIs, each in its own tmux pane. PR review
+worktrees + tmux/Rex sessions) plus a set of small helper scripts. Authoring agents
+(`claude`, `codex`) are independent CLIs, each in its own tmux or Rex pane. PR review
 runs one `pi` session in a pane, which orchestrates in-process reviewer
 sub-agents ([pi-subagents](https://github.com/tintinweb/pi-subagents)). workmux
 creates the worktrees, lays out the panes, and tracks each agent's status via
@@ -17,7 +17,7 @@ hooks.
 
 | Piece | What it does | Where it is configured |
 |-------|--------------|------------------------|
-| `workmux` | Worktree + tmux session manager; runs agents in panes | `~/.config/workmux/config.yaml` (global) and `<repo>/.workmux.yaml` (per-repo) — see `modules/shared/files.nix` |
+| `workmux` | Worktree + tmux/Rex session manager; runs agents in panes | `~/.config/workmux/config.yaml` (global) and `<repo>/.workmux.yaml` (per-repo) — see `modules/shared/files.nix` |
 | `tea-dash` | gh-dash for Codeberg; PR/issue dashboard, review keybindings | `~/.config/tea-dash/config.yml` — `modules/shared/files.nix` |
 | `gh-dash` | PR/issue dashboard for GitHub repos | `modules/shared/home-manager.nix` |
 | `wja` | Start a task from a Jira key → fresh branch + worktree + prompt | `modules/shared/files.nix` (`.local/bin/wja`) |
@@ -103,7 +103,7 @@ prints the transcript.
   soon as the run succeeds, and workmux drops it. A failed or stopped run keeps
   the pane `PI_AGENT_PANE_LINGER` seconds (default 30) so the error can be read.
 
-No dynamic pane is opened outside tmux, when pi has no UI (`pi -p`, e.g.
+No dynamic pane is opened outside tmux/Rex, when pi has no UI (`pi -p`, e.g.
 `dw-review --quick`), when `PI_AGENT_PANES=0`, or when a live layout pane already
 claims that type.
 
@@ -192,7 +192,7 @@ Repo scripts: `scripts/dw-review` (drift-warden), `met-review` (metanol), `nh-re
 repository and `exec pr-review "$@" --jira-prefix <KEY>`; the flow itself lives only
 here (DW-242). `pr-review` never calls a repo script, so the wrappers cannot loop. The dashboard key goes through `pr-review-repo` (DW-245),
 which only picks the wrapper or `pr-review`.
-A `layouts.review` block in a repo's `.workmux.yaml` only customizes the tmux
+A `layouts.review` block in a repo's `.workmux.yaml` only customizes the multiplexer
 panes — the `refs/pull/<n>/head` fetch, the `review/pr-<n>` branch, and the review
 prompt still come from `pr-review`.
 
@@ -220,7 +220,7 @@ pr-ci 42       # CI of the PR head, Argo workflows behind it
 pr-deploy 42   # Argo CD apps and Kargo stages of this repo
 ```
 
-Both open in a new tmux window and wait for enter after you quit. The keys are
+Both open in a new tmux window (Rex tab on macOS) and wait for enter after you quit. The keys are
 not `c` and `d`: tea-dash 0.3.9 uses those in the PR view (comment, preview
 scroll, external diff), and a custom key shadows the built-in one.
 
@@ -349,7 +349,7 @@ Forge auth and tokens (never stored in the Nix store):
 - **English only** on the forge — enforced by `agent-pr-comment` (and by the
   reviewer prompts).
 - Branches: `type/KEY-slug` (`feat`, `fix`, `docs`, `chore`, …).
-- Worktrees live under `~/dev/worktrees/{project}`; one tmux session per worktree,
+- Worktrees live under `~/dev/worktrees/{project}`; one tmux (or Rex) session per worktree,
   window prefix `{project}-`.
 - This repo's `.workmux.yaml` adds a `pre_merge` gate that blocks a merge while
   any `*.nix` file is untracked — `nix build` only sees the git index, so an
@@ -442,6 +442,6 @@ falls back to the stale token when `az` fails.
 ### Pins
 
 `flake.lock` pins `claude-code`, `codex` and `antigravity-cli` (nixpkgs). They move only with
-`nix flake update`. `workmux`, `wt`, `tea`, `forgejo-cli`, `pi` (`pi-coding-agent`), `tmux`,
+`nix flake update`. `workmux`, `wt`, `tea`, `forgejo-cli`, `pi` (`pi-coding-agent`), `tmux` (Rex is the `rex-app` cask),
 `atuin`, `node`, `uv` and `kubectl` (`kubernetes-cli`) come from Homebrew on macOS and are
 upgraded on every darwin switch (`homebrew.onActivation.upgrade`).

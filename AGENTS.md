@@ -18,6 +18,8 @@ This repository is a Nix flake for personal NixOS and macOS systems. `flake.nix`
 
 Use 2-space indentation in Nix files. Keep modules small and platform-scoped: shared options belong in `modules/shared/`, Linux-only settings in `modules/nixos/`, and macOS-only settings in `modules/darwin/`. Name Nix files by responsibility, such as `packages.nix`, `files.nix`, or `home-manager.nix`. Prefer declarative Nix options over shell hooks unless the behavior is operational.
 
+Rex (macOS multiplexer, `rex-app` cask; NixOS keeps tmux): `home-manager.nix` enables `programs.rex` (flake input `rex`, terminfo `xterm-rex` + ssh guard only). `~/.config/rex/init.lua` lives outside Nix, the sesh overlay is `overlays/30-sesh-rex.nix`, the pi bridge is `modules/shared/config/pi/subagents-workmux.ts`, and `.zprofile` carries brew `shellenv` for `rex run`. See "Rex on macOS" in `README.md`.
+
 ## Testing Guidelines
 
 There is no separate unit test suite. Treat Nix evaluation and builds as the test surface. Run `nix flake check` for validation, then build the target system before applying risky changes. For platform changes, use the relevant app, for example `nix run .#build-switch` on the host you intend to update. Avoid committing generated `result` symlinks or local artifacts.
