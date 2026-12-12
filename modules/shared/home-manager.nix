@@ -109,6 +109,14 @@ in
     zsh = {
       enable = true;
       oh-my-zsh.enable = true;
+      # Login but non-interactive shells (Rex's `rex run`/`rex split`, which skip
+      # .zshrc) need Homebrew too: workmux, rex and tmux live in /opt/homebrew/bin.
+      # ~/.zprofile runs after /etc/zprofile's path_helper, so the order holds.
+      profileExtra = ''
+        if [[ -x /opt/homebrew/bin/brew ]]; then
+          eval "$(/opt/homebrew/bin/brew shellenv)"
+        fi
+      '';
       initContent = lib.mkMerge [
         # atuin output capture: the shell re-execs under `atuin pty-proxy`, which
         # records each command's output for the daemon. First thing in .zshrc,
