@@ -444,11 +444,28 @@ in
                     **/.venv
                     **/.terraform
                   ''} \
-                  --exclude-caches || rc=$?
+                  --exclude-caches 2>"$state/last-backup-errors" || rc=$?
+                cat "$state/last-backup-errors" >&2
                 echo "backup exit $rc"
+                final=$rc
                 case $rc in
                   0) date -u +%Y-%m-%dT%H:%M:%SZ > "$state/last-success" ;;
-                  3) echo "some files could not be read (Full Disk Access?); last-success not updated" ;;
+                  3)
+                    # macOS keeps some Apple caches and telemetry stores unreadable even with Full Disk
+                    # Access, and which files fail changes from day to day (12, 13 and 16 Dec: 2 to 7 files
+                    # under Biome, DuetExpertCenter, Daemon Containers, Group Containers/group.com.apple.*).
+                    # Exit 3 counts as a success only when every error is one of those. One error anywhere
+                    # else (a lost grant shows up in Documents, Mail, projects), or none recognised, stays a failure.
+                    apple='^error: .*open /Users/${user}/Library/(Biome|DuetExpertCenter|Daemon Containers|Group Containers/group\.com\.apple\.)[^:]*: operation not permitted'
+                    n_all=$(grep -c '^error:' "$state/last-backup-errors" || true)
+                    n_other=$(grep '^error:' "$state/last-backup-errors" | grep -v -E "$apple" | grep -c . || true)
+                    if [ "$n_all" -gt 0 ] && [ "$n_other" -eq 0 ]; then
+                      echo "exit 3 tolerated: all $n_all unreadable files are protected Apple stores; last-success updated"
+                      date -u +%Y-%m-%dT%H:%M:%SZ > "$state/last-success"
+                      final=0
+                    else
+                      echo "some files could not be read (Full Disk Access?), $n_other outside the tolerated paths; last-success not updated"
+                    fi ;;
                   *) echo "backup failed" ;;
                 esac
                 echo "$rc $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$state/last-run"
@@ -464,7 +481,7 @@ in
                 mrc=0; [ "$m" = ok ] || mrc=1
                 echo "$mrc $(date -u +%Y-%m-%dT%H:%M:%SZ) $m" > "$state/last-maintenance"
                 [ "$mrc" = 0 ] || { echo "maintenance failed at $m"; exit 1; }
-                exit "$rc"
+                exit "$final"
               ''}"
             ];
             RunAtLoad = false;

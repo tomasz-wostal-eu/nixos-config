@@ -2717,6 +2717,15 @@ in
     --prune`. Check first that the worktree is clean and nothing is unpushed. Leave other
     people's and other sessions' worktrees and branches alone.
 
+    # Forge: Codeberg is primary
+
+    In every repository with more than one remote, `origin` on Codeberg is the primary one;
+    GitHub (remote `github`) is a secondary. Branches, pull requests and merges go to Codeberg
+    (`origin`, `tea`), never to GitHub, and a worktree's base is `origin/main`. Before the first
+    push in a repository run `git remote -v`; if it is not clear which remote is Codeberg, ask
+    instead of picking one. Never push or open a PR on `github` unless the user says so in that
+    message.
+
     # Verify before advising
 
     Before recommending a change (config, endpoint, command, migration), check that it works here:
