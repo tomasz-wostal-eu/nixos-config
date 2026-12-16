@@ -2723,6 +2723,19 @@ in
     run it, read the docs or code, or test it in a dry run. If it cannot be checked, say so
     explicitly and do not present it as the fix.
 
+    # Publication status
+
+    When asked what is published (the content schedule), check the whole chain, every time, and
+    say what was not checked:
+
+    - Postiz posts for the window (state, error), and the Instagram profile `wostal_eu` in
+      Chrome (MCP chrome) against the PUBLISHED posts.
+    - YouTube: every `video_id` in publishing-queue `done/` and `yt/` flip manifests; the
+      watch page `playabilityStatus` is OK once public, LOGIN_REQUIRED while private. Past
+      their date it must be OK; future ones stay private.
+    - Articles on wostal.eu (HTTP 200), except plans with `article: false`.
+    - Jira CO tickets of the episodes: done once everything is out.
+
     # Commands and links the user has to copy
 
     The terminal hard-wraps long lines, so a long command or URL copied from a reply breaks.
