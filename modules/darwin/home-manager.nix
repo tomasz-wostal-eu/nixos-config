@@ -397,7 +397,15 @@ in
                 export RESTIC_CACHE_DIR=/Users/${user}/Library/Caches/restic
                 echo "=== $(date '+%Y-%m-%d %H:%M:%S') restic-laptop ==="
                 # autofs mounts on first access; away from home that hangs or fails.
-                timeout 30 test -f "$repo/config" || { echo "NAS repository not reachable, skipping"; exit 0; }
+                # Right after a wake the network or the NFS mount can lag behind launchd (6 and 7 Dec: two
+                # days skipped at home after a single check). Try for about ten minutes before giving up.
+                n=0
+                until timeout 30 test -f "$repo/config"; do
+                  n=$((n + 1))
+                  if [ "$n" -ge 10 ]; then echo "NAS repository not reachable after $n tries, skipping"; exit 0; fi
+                  echo "NAS repository not reachable (try $n of 10), waiting 30 s"
+                  sleep 30
+                done
                 # An interactive `restic ls | head` died of SIGPIPE on 1.12 and left its lock in the
                 # repo. Plain `restic unlock` removes only stale locks (older than 30 min, or from a
                 # gone process on this host), so it is safe here.
