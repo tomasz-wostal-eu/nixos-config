@@ -2742,13 +2742,24 @@ in
     When asked what is published (the content schedule), check the whole chain, every time, and
     say what was not checked:
 
-    - Postiz posts for the window (state, error), and the Instagram profile `wostal_eu` in
-      Chrome (MCP chrome) against the PUBLISHED posts.
+    - Postiz posts for the window (state, error), and then the platforms themselves in Chrome
+      (MCP chrome): the LinkedIn and X profiles and the Instagram profile `wostal_eu` against the
+      PUBLISHED posts. Postiz alone is never evidence. Always open a NEW tab, never navigate an
+      existing one, and do not ask before opening a page.
+    - Queued posts: look at the text, the attached media (ffmpeg frames, not just an HTTP
+      status) and the link of each; an article link that is not live yet must 404 now.
+    - The watchdog with the remote credentials (`~/.config/content-deadman-remote.env`):
+      `bash watchdog/run.sh all --dry --verbose` in content-ops. A missing credential is a
+      failure, not a skip.
     - YouTube: every `video_id` in publishing-queue `done/` and `yt/` flip manifests; the
       watch page `playabilityStatus` is OK once public, LOGIN_REQUIRED while private. Past
       their date it must be OK; future ones stay private.
     - Articles on wostal.eu (HTTP 200), except plans with `article: false`.
     - Jira CO tickets of the episodes: done once everything is out.
+    - Afterwards: record the review in the `note` of the plan.yaml entries (date, what was
+      checked, what not) and schedule a read-only follow-up run for every publication due after
+      the review. Anything that could not be checked is reported as "not checked", never as OK.
+      The full list is content-ops docs/operations.md, section 1.8.
 
     # Commands and links the user has to copy
 
