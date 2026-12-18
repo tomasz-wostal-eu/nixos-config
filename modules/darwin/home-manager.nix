@@ -150,7 +150,15 @@ in
           lazyvim.homeManagerModules.default
           ../shared/completions.nix
         ];
-        programs = shared.programs;
+        # neovim comes from Homebrew (brews.nix) with a plain LazyVim in ~/dotfiles/nvim:
+        # the lazyvim-nix module disables Mason for good. Linux keeps the module, because
+        # Mason's downloaded binaries do not run on NixOS. Switched off here and not with
+        # `!isDarwin` in shared/home-manager.nix: that reads pkgs, and the module changes
+        # pkgs (overlays) depending on `enable`, which is an infinite recursion on Linux.
+        programs = lib.recursiveUpdate shared.programs {
+          neovim.enable = false;
+          lazyvim.enable = false;
+        };
 
         # Pull Google Calendar into ~/.local/share/calendars every 15 min so
         # khal has fresh data. darwin only: the OAuth token lives on this host.
