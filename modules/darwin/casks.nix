@@ -42,6 +42,7 @@ _:
 
   # CAD
   "freecad"
+  "obs" # recording for the Jaskinia series (content-ops video/obs); was installed by hand
 
   # AI Tools
   "chatgpt"
