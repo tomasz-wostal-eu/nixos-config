@@ -510,8 +510,13 @@ let
 in
 {
   ".local/bin/pinentry-auto".source = pkgs.writeShellScript "pinentry-auto" ''
-    # Use curses pinentry for SSH, mac pinentry otherwise
-    if [ -n "$SSH_TTY" ] || [ -n "$SSH_CONNECTION" ]; then
+    # Use curses pinentry for a live SSH session, mac pinentry otherwise.
+    # gpg-agent keeps the environment of the shell that started it. An agent started from
+    # an SSH session once keeps SSH_TTY for days, and every later signing, also at the
+    # keyboard, got a curses prompt that could not be typed into. So SSH_TTY alone is not
+    # enough: the sshd session on that tty has to exist now.
+    ssh_tty=''${SSH_TTY#/dev/}
+    if [ -n "$ssh_tty" ] && /usr/bin/pgrep -f "sshd.*@$ssh_tty" >/dev/null 2>&1; then
       exec ${pkgs.pinentry-curses}/bin/pinentry-curses "$@"
     else
       exec /usr/local/MacGPG2/libexec/pinentry-mac.app/Contents/MacOS/pinentry-mac "$@"
