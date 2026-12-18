@@ -12,12 +12,14 @@ _:
   "floci-io/floci/floci"
   "htmlhint"
   "kind"
+  "alejandra" # Nix formatter for nvim (conform, ~/dotfiles/nvim lua/plugins/nix.lua)
   "kubernetes-cli"
   "luarocks" # lazy.nvim health check; some plugins build rocks
   "neovim" # plain LazyVim from ~/dotfiles/nvim with Mason; no nix wrapper (programs.lazyvim is off on macOS)
   "restic" # launchd.agents.restic-laptop (home-manager.nix); a fixed path keeps the Full Disk Access grant (CO-133)
   "node" # node, npm, npx: the npx MCP servers
   "pi-coding-agent" # `pi` for ~/.pi/agent
+  "statix" # Nix linter for nvim (nvim-lint through the lang.nix extra)
   "stylelint"
   "tree-sitter-cli" # nvim-treesitter (LazyVim 16) builds its parsers at runtime and needs it
   "tmux" # the only tmux (workmux depends on it; CO-116)
