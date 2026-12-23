@@ -8,6 +8,7 @@ _:
 [
   "atuin" # programs.atuin forwards to it (shared/home-manager.nix)
   "conftest"
+  "crossplane" # crossplane CLI: render + resource validate for drift-warden make test-crossplane (CLI 2.5.x; the script also accepts the 2.2 line)
   "crane"
   "floci-io/floci/floci"
   "htmlhint"
