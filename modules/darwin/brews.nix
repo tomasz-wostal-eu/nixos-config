@@ -18,6 +18,7 @@ _:
   "neovim" # plain LazyVim from ~/dotfiles/nvim with Mason; no nix wrapper (programs.lazyvim is off on macOS)
   "restic" # launchd.agents.restic-laptop (home-manager.nix); a fixed path keeps the Full Disk Access grant (CO-133)
   "node" # node, npm, npx: the npx MCP servers
+  "pv" # pipe viewer: measure a pipeline stage by stage (content-ops tools-07 article, CO-65)
   "pi-coding-agent" # `pi` for ~/.pi/agent
   "statix" # Nix linter for nvim (nvim-lint through the lang.nix extra)
   "stylelint"
