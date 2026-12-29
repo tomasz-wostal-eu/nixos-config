@@ -896,6 +896,7 @@ in
     git = {
       enable = true;
       signing.format = "openpgp";
+      signing.signer = "/Users/twostal/.local/bin/gpg-ssh";
       settings = {
         user = {
           name = "Tomasz Wostal";

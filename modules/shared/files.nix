@@ -509,23 +509,26 @@ let
     };
 in
 {
+  # GUI pinentry always: the dialog shows on the Mac's screen. Over SSH nobody types
+  # into curses (the agent has no tty), so the passphrase is entered by gpg itself in
+  # loopback mode, see gpg-ssh below.
   ".local/bin/pinentry-auto".source = pkgs.writeShellScript "pinentry-auto" ''
-    # Use curses pinentry for a live SSH session, mac pinentry otherwise.
-    # gpg-agent keeps the environment of the shell that started it. An agent started from
-    # an SSH session once keeps SSH_TTY for days, and every later signing, also at the
-    # keyboard, got a curses prompt that could not be typed into. So SSH_TTY alone is not
-    # enough: the sshd session on that tty has to exist now.
+    exec /usr/local/MacGPG2/libexec/pinentry-mac.app/Contents/MacOS/pinentry-mac "$@"
+  '';
+  # git's gpg.program. In a live SSH session gpg asks for the passphrase on the
+  # terminal (loopback); elsewhere it uses the agent's pinentry. SSH_TTY alone is not
+  # enough, the agent/shell may carry a stale one: the sshd session has to exist now.
+  ".local/bin/gpg-ssh".source = pkgs.writeShellScript "gpg-ssh" ''
     ssh_tty=''${SSH_TTY#/dev/}
     if [ -n "$ssh_tty" ] && /usr/bin/pgrep -f "sshd.*@$ssh_tty" >/dev/null 2>&1; then
-      exec ${pkgs.pinentry-curses}/bin/pinentry-curses "$@"
-    else
-      exec /usr/local/MacGPG2/libexec/pinentry-mac.app/Contents/MacOS/pinentry-mac "$@"
+      exec gpg --pinentry-mode loopback "$@"
     fi
+    exec gpg "$@"
   '';
-
   ".gnupg/gpg-agent.conf".text = ''
     default-cache-ttl 86400
     max-cache-ttl 86400
+    allow-loopback-pinentry
     pinentry-program /Users/twostal/.local/bin/pinentry-auto
   '';
   ".local/bin/tmux-cpu".source = pkgs.writeShellScript "tmux-cpu" ''
